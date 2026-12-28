@@ -15,7 +15,7 @@ It works with Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, 
 
 ## Quick start
 
-You need Git, Node 22 or newer, a GitLab project, and a coding agent.
+You need Git, Node 22 or newer, a project on GitHub or GitLab, and a coding agent.
 
 **1. Copy the pack into your project.** Files you already have are never overwritten, only `.gitignore` gets a few extra lines.
 
@@ -35,6 +35,14 @@ bash install-pack.sh ~/work/my-app claude
 
 Swap `claude` for `codex`, `cursor`, `copilot`, `gemini`, `opencode`, a list like `codex,cursor`, or `all`.
 
+The script leaves out what your app may not need. Add these when they fit:
+
+| Windows | macOS, Linux | When |
+|---|---|---|
+| `-Api` | `--api` | The app calls an API |
+| `-Ai` | `--ai` | The app has an AI feature |
+| `-Ci github` or `-Ci gitlab` | `--ci github` or `--ci gitlab` | The script picked the wrong pipeline. It looks at where `origin` points |
+
 **2. Install the agent skills.** For Claude Code (other agents: [AGENT-SUPPORT.md](AGENT-SUPPORT.md)):
 
 ```bash
@@ -45,12 +53,12 @@ claude plugin marketplace add GoogleChrome/modern-web-guidance
 claude plugin install modern-web-guidance@googlechrome
 ```
 
-**3. Make it yours.** `DESIGN.md` ships with an example green theme and `AGENTS.md` with example project rules. Your agent will follow them as written, so change them first. If the app calls an API, [set its address per environment](v3-full/INSTALL.md#api-address-per-environment).
+**3. Make it yours.** `DESIGN.md` is a neutral starter with six questions about your app, and the project rules in `AGENTS.md` have TODO lines. Answer them before the first screen, or your agent will ask. If the app calls an API, [set its address per environment](v3-full/INSTALL.md#api-address-per-environment).
 
-**4. Push to GitLab** and watch the first pipeline.
+**4. Push** and watch the first pipeline.
 
 > [!TIP]
-> Until you set the `DEPLOY_TARGET` variable, the pipeline only builds, tests, and scans. You can try it in a company repo without deploying anything.
+> The GitHub pipeline never deploys. The GitLab one only builds, tests, and scans until you set the `DEPLOY_TARGET` variable. You can try both in a company repo without deploying anything.
 
 From here, [GUIDE.md](v3-full/GUIDE.md) walks you from the first branch to production and back again if a release goes wrong.
 
@@ -60,8 +68,8 @@ From here, [GUIDE.md](v3-full/GUIDE.md) walks you from the first branch to produ
 my-app/
 ├─ AGENTS.md              how the agent works: plan, design, test, code, look, review
 ├─ DESIGN.md              the only source of colors, type, and spacing
-├─ .gitlab-ci.yml         the pipeline
-├─ ci/                    its parts: security, image, deploy, staging tests
+├─ .github/workflows/     the pipeline on GitHub, or
+├─ .gitlab-ci.yml, ci/    the pipeline on GitLab, with deploy and staging tests
 ├─ Dockerfile             non-root nginx, pinned versions
 ├─ nginx/                 security headers, API address per environment
 ├─ renovate.json          update rules
@@ -72,12 +80,13 @@ What happens when a check finds something:
 
 | Check | Result |
 |---|---|
-| Leaked secret (gitleaks) | **Stops** the merge and the staging deploy |
-| Lint, tests, or build fail | **Stops** the merge and the staging deploy |
+| Leaked secret (gitleaks) | **Stops** the merge, the image, and the staging deploy |
+| Lint, tests, or build fail | **Stops** the merge, the image, and the staging deploy |
+| The image does not start or serves the wrong headers (GitHub only) | **Stops** the merge |
 | Risky code (semgrep), vulnerable libraries (trivy) | Warns, until you switch it to block |
 | Weak AI prompts (promptfoo), old web patterns (legacy-scan) | Warns |
 
-To stop a merge, GitLab needs the setting "Pipelines must succeed". It is in the [one-time setup](v3-full/GUIDE.md#12-protect-branches-and-tags-in-gitlab).
+To stop a merge, the repo needs one setting: [a branch rule on GitHub](v3-full/INSTALL.md#github-actions) or ["Pipelines must succeed" on GitLab](v3-full/GUIDE.md#12-protect-branches-and-tags-in-gitlab).
 
 ## The six layers
 
@@ -99,19 +108,20 @@ Layers 1 and 2 are fine in any repo. Layers 3 to 6 touch servers, registries, an
 
 ## Does it fit your app?
 
-**Yes** if it is a React or Vite app that builds to static files, has a `package-lock.json`, and lives on GitLab.
+**Yes** if it is a React or Vite app that builds to static files and has a `package-lock.json`. On GitLab you get all six layers. On GitHub you get the agent rules, the checks, and the updates (layers 1 to 3).
 
 **Partly** if there is a backend. `Dockerfile.api` for FastAPI is included, but the pipeline does not build, test, or deploy it yet.
 
-**Not yet** for Next.js with server rendering, or for GitHub Actions. Layer 1 still works there, the CI jobs would need porting.
+**Not yet** for Next.js with server rendering, or for deploys and staging attack tests from GitHub Actions.
 
 ## What was tested
 
-The pack was tested in a Linux sandbox and on Windows 11, with planted secrets, mock servers, and local containers. It has not shipped a real app yet.
+Every push to this repo tests the installers on Linux and Windows, then runs the GitHub pipeline on a new Vite app. One real app was built with the pack, [Cek Dulu](https://github.com/yogaibhh/cek-dulu-pesan). It passes the pipeline but has not been deployed.
 
 | Tested | Not tested yet |
 |---|---|
 | Planted secrets, risky code, and vulnerable libraries are caught | A real GitLab Runner and its merge request widgets |
+| GitHub Actions, up to a running Docker image | promptfoo with a real API key |
 | Install scripts on Linux and Windows | Coolify and Dokploy servers, only mock APIs so far |
 | Agent configs load in Claude Code, Codex, Copilot, Gemini CLI, OpenCode | Cursor, and agents doing a full task by these rules |
 | ZAP, nuclei, and garak against local containers | CrowdSec blocking, Langfuse running, Telegram alerts |
@@ -139,11 +149,11 @@ The tools are free. Two jobs call a paid LLM API on each run: `security:prompt` 
 </details>
 
 <details>
-<summary><b>Why is some text in Indonesian?</b></summary>
+<summary><b>What does a filled-in DESIGN.md look like?</b></summary>
 
 <br>
 
-The example rules come from an Indonesian public service app: UI text, dates like "27 Des 2026", and "Rp 1.250.000". They are marked as examples in `AGENTS.md` and `DESIGN.md`. Change them to your language and formats.
+See [the design of a public service app](examples/DESIGN-public-service.md). Use it for its shape, not its colors. The AI test example (`--ai`) comes from the same kind of app, so replace its Indonesian questions with your own.
 
 </details>
 

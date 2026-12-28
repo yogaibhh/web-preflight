@@ -5,10 +5,9 @@ from other projects, and their original licenses still apply to those parts.
 
 ## 1. Format DESIGN.md: VoltAgent/awesome-design-md
 
-Used in `*/template/DESIGN.md`. Its structure follows the DESIGN.md format from
+Used in `*/template/DESIGN.md` and `examples/DESIGN-public-service.md`. Its structure follows the DESIGN.md format from
 https://github.com/VoltAgent/awesome-design-md. The colors, sizes, and rules
-were replaced for a public service app. This theme is not the official style
-of any brand.
+were replaced. Neither file is the official style of any brand.
 
 ```
 MIT License

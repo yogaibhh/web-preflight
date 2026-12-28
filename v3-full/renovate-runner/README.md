@@ -5,6 +5,10 @@ has a new version, with the changelog attached. CI in that MR (tests +
 gitleaks + semgrep + trivy) makes sure the update breaks nothing. You only
 review and merge.
 
+This runner is for GitLab. On GitHub, install the
+[Renovate app](https://github.com/apps/renovate) instead, it reads the same
+`renovate.json`.
+
 ## Set up (once)
 
 1. Create a new private GitLab project, e.g. `group/renovate-runner`.

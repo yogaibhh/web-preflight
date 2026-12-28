@@ -176,3 +176,30 @@ If your project already uses this pack, change both files by hand. Do not count
 on Renovate to switch the name for you.
 
 Not tested: the GitLab pipeline on a real Runner, and a deploy to a server.
+
+## GitHub Actions and a smaller copy (28 Dec 2026)
+
+Building Cek Dulu showed what the pack got wrong for an ordinary app:
+
+| Problem | Change |
+|---|---|
+| Cloned on Windows, `ci/scripts/deploy.sh` could be committed with Windows line endings and stop at its first command | `.gitattributes` in this repo, and the installer adds the lines a project needs |
+| Every app got the FastAPI, promptfoo, and garak files | Left out unless asked for with `--api` and `--ai` |
+| Every app got the green theme and the rules of a public service app | `DESIGN.md` is a neutral starter, `AGENTS.md` has TODO lines. The theme moved to `examples/` |
+| Only GitLab had a pipeline | `.github/workflows/pipeline.yml`, picked by the project's `origin` |
+
+From now on `.github/workflows/test.yml` tests this on every push:
+
+| Check | How | Result |
+|---|---|---|
+| Installers | 13 sample projects, 78 checks: `install-pack.sh` on Ubuntu, `install-pack.ps1` on Ubuntu (PowerShell 7) and Windows (5.1) | Passed. Three bugs put back on purpose were all caught |
+| Line endings | A copy of the pack with Windows line endings, installed and committed with `autocrlf` off | Every script in the commit has Linux line endings |
+| GitHub pipeline | Its own steps, run on a new Vite app with all options on | Passed, up to the running Docker image |
+| Leaked key | A generated AWS-style key in a commit | `secrets` fails |
+| Inline script | Added to `index.html` | `image` fails |
+| Starter colors | Contrast of 19 text, status, and border pairs in `DESIGN.md` | At least 4.5:1, borders at least 3:1 |
+| `vite-plugin-pwa` 2.0.0 | Built Cek Dulu with `injectRegister` left out, `auto`, and `script-defer` | All use a file. `script-defer` drops the immediate update |
+
+Not tested: `prompt` with a real API key (it only ran without one), the branch
+rule on GitHub, Renovate with the new file patterns on a real repo, and still the
+GitLab pipeline on a real Runner and a deploy to a server.

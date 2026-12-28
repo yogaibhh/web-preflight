@@ -4,6 +4,11 @@ This guide is meant to be followed step by step. Its order matches the
 real work order: set up the project once, then repeat the daily cycle
 (branch, MR, merge, staging), and release to production with a tag.
 
+> **On GitHub?** Sections 1.2 to 1.5 and 3 to 6 describe GitLab. For GitHub, set up
+> the pipeline as in [INSTALL.md](INSTALL.md#github-actions). The daily cycle in
+> section 2 is the same up to the merge, with pull requests instead of MRs. After
+> it, nothing is deployed for you.
+
 > **Company projects:** layers 1 (agent) and 2 (security CI) can be used
 > right away. Layers 3 to 6 (Renovate, attack tests on staging, deploy,
 > production servers) **require DevOps approval**, even if you have access.
@@ -81,7 +86,8 @@ powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\pr
 ```
 
 Add `-Agent codex,cursor` (or `claude`, `copilot`, `gemini`, `opencode`) to copy
-only the config files for the agents you use. Then install the agent skills
+only the config files for the agents you use, `-Api` if the app calls an API, and
+`-Ai` if it has an AI feature. Then install the agent skills
 (layer 1) as described in `INSTALL.md`.
 
 ### 1.2 Protect branches and tags in GitLab

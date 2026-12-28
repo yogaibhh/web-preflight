@@ -6,6 +6,9 @@ Firefox, and MDN teams so the agent writes modern HTML/CSS/JS, and dropping
 transitions.dev. Layers 3 to 6 are new: Renovate, attack tests on staging,
 tag-based deploys to Coolify/Dokploy, and production servers.
 
+On GitLab you get all six. On GitHub, layers 1 to 3 plus a check of the Docker
+image, without deploys.
+
 **Start with `GUIDE.md`.** It walks step by step from a branch to
 production, including rollback and pre-release checks.
 
@@ -17,14 +20,15 @@ production, including rollback and pre-release checks.
 v3-full/
 ├─ GUIDE.md                 workflow from branch to production (read this first)
 ├─ INSTALL.md               install per layer, Windows PowerShell
-├─ install-pack.ps1/.sh     copies the template into a repo without overwriting files (pick agents with -Agent)
+├─ install-pack.ps1/.sh     copies the template into a repo without overwriting files (pick agents with -Agent, extras with -Api, -Ai, -Ci)
 ├─ diagram/                 flow.mmd, flow.svg, flow.png
 ├─ template/                copied into the app repo root
 │  ├─ AGENTS.md             layer 1: rules for every coding agent
 │  ├─ CLAUDE.md, .claude/   Claude Code (imports AGENTS.md)
 │  ├─ .mcp.json, .cursor/, .gemini/, .codex/, opencode.json   Playwright MCP per agent
-│  ├─ DESIGN.md, .mwgrc     design rules, Modern Web Guidance settings
-│  ├─ .gitlab-ci.yml        full pipeline (6 stages)
+│  ├─ DESIGN.md, .mwgrc     neutral design starter, Modern Web Guidance settings
+│  ├─ .github/              layer 2 on GitHub Actions + image check, pull request checklist
+│  ├─ .gitlab-ci.yml        full pipeline on GitLab (6 stages)
 │  ├─ ci/security.gitlab-ci.yml       layer 2: gitleaks, semgrep, trivy, promptfoo, legacy-scan
 │  ├─ ci/app.gitlab-ci.yml            build, test, build the image once, scan it, promote on tag
 │  ├─ ci/staging-tests.gitlab-ci.yml  layer 4: ZAP, nuclei, garak (manual, staging only)
@@ -32,15 +36,15 @@ v3-full/
 │  ├─ ci/scripts/deploy.sh            calls the Coolify/Dokploy API
 │  ├─ ci/scripts/health-check.sh      waits until the new version is really live
 │  ├─ ci/scripts/legacy-scan-to-codequality.mjs  legacy-scan findings into the MR widget
-│  ├─ Dockerfile, Dockerfile.api      production images (non-root nginx SPA, FastAPI)
+│  ├─ Dockerfile, Dockerfile.api      production images (non-root nginx SPA, FastAPI only with -Api)
 │  ├─ nginx/                          SPA, PWA caching, 8 security headers, API_URL per environment
-│  ├─ public/config.js                local version of the per-environment settings
+│  ├─ public/config.js                local version of the per-environment settings (-Api)
 │  ├─ docker-compose.yml              runs the image with hardening (read-only, non-root)
 │  ├─ renovate.json                   layer 3, update rules
-│  ├─ promptfooconfig.yaml, prompts/  example AI feature tests
+│  ├─ promptfooconfig.yaml, prompts/  example AI feature tests (-Ai)
 │  ├─ security/                       ZAP rules, garak config
 │  ├─ .gitlab/merge_request_templates/  MR checklist
-│  └─ .gitleaks.toml, .semgrepignore, .trivyignore, .env.example, .gitignore.additions
+│  └─ .gitleaks.toml, .semgrepignore, .trivyignore, .env.example, .gitignore.additions, .gitattributes.additions
 ├─ renovate-runner/         layer 3: separate GitLab project that runs Renovate
 ├─ server/                  layer 6, compose files for the server
 │  ├─ crowdsec/             detect + block attackers (+ firewall bouncer guide)
@@ -87,6 +91,6 @@ v3-full/
 
 In short (details in `tests/TEST-RESULTS-v3.md`): a real GitLab Runner, real
 Coolify and Dokploy, full CrowdSec, running Langfuse, promptfoo eval with a
-real model, Telegram, `apk upgrade` in the Dockerfile, and the Modern Web
-Guidance plugin in Claude Code on Windows. Agent support beyond Claude Code
-is covered in [`AGENT-SUPPORT.md`](../AGENT-SUPPORT.md).
+real model, Telegram, and the Modern Web Guidance plugin in Claude Code on
+Windows. Agent support beyond Claude Code is covered in
+[`AGENT-SUPPORT.md`](../AGENT-SUPPORT.md).

@@ -7,10 +7,10 @@ DevOps agrees**.
 | Layer | Contents | Where it goes | Guide |
 |---|---|---|---|
 | 1. Agent | superpowers, ui-ux-pro-max, DESIGN.md, Modern Web Guidance, Playwright MCP, context-mode | laptop + repo | section A |
-| 2. Security CI | gitleaks, semgrep, trivy, promptfoo, legacy-scan | repo (`ci/security.gitlab-ci.yml`) | section B |
-| 3. Maintenance | Renovate | separate GitLab project + `renovate.json` in the repo | `renovate-runner/README.md` |
-| 4. Staging tests | ZAP, nuclei, garak | repo (`ci/staging-tests.gitlab-ci.yml`) | `GUIDE.md` 5.1 |
-| 5. Deploy | Dockerfile, nginx, Coolify/Dokploy | repo + Coolify/Dokploy panel | `GUIDE.md` 1.4, 5 |
+| 2. Security CI | gitleaks, semgrep, trivy, promptfoo, legacy-scan | repo (`.github/workflows/pipeline.yml` or `ci/security.gitlab-ci.yml`) | section B |
+| 3. Maintenance | Renovate | `renovate.json` in the repo + a separate GitLab project, or the Renovate app on GitHub | `renovate-runner/README.md` |
+| 4. Staging tests (GitLab only) | ZAP, nuclei, garak | repo (`ci/staging-tests.gitlab-ci.yml`) | `GUIDE.md` 5.1 |
+| 5. Deploy (GitLab only) | Dockerfile, nginx, Coolify/Dokploy | repo + Coolify/Dokploy panel | `GUIDE.md` 1.4, 5 |
 | 6. Production | CrowdSec, Uptime Kuma, Langfuse | server | `server/README.md` |
 
 ## A. Layer 1: the agent on your laptop
@@ -74,8 +74,22 @@ powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\pr
 `cursor`, `copilot`, `gemini`, `opencode`, or `all` (default). On macOS/Linux:
 `bash install-pack.sh <project-folder> codex,cursor`.
 
-The script never overwrites existing files and only adds `.gitignore` lines
-that are missing. Merge skipped files by hand:
+The script only copies what the project needs. The rest is asked for:
+
+| Windows | macOS/Linux | Adds |
+|---|---|---|
+| `-Api` | `--api` | `public/config.js`, `.env.example`, `Dockerfile.api` |
+| `-Ai` | `--ai` | `promptfooconfig.yaml`, `prompts/`, and on GitLab `security/garak-rest.json` |
+| `-Ci github` | `--ci github` | `.github/`: the pipeline and the pull request checklist |
+| `-Ci gitlab` | `--ci gitlab` | `.gitlab-ci.yml`, `ci/`, `.gitlab/`, `security/zap-rules.tsv` |
+
+Without `-Ci`, the script looks at the project's `origin`: GitHub Actions for a
+repo on github.com, GitLab for everything else. You can run it again later to
+add a part, for example with `-Api` once the app gets a backend.
+
+The script never overwrites existing files. It only adds missing lines to
+`.gitignore` and `.gitattributes` (Linux line endings for the scripts, also when
+you work on Windows). Merge skipped files by hand:
 
 - **`.gitlab-ci.yml` already exists (company project):** do not overwrite
   it. Add only the parts that are allowed:
@@ -106,12 +120,32 @@ Files you may need to adjust:
 | `promptfooconfig.yaml` | fill in real test cases if there is an AI feature. Without an LLM API key in CI/CD Variables the job does not run |
 | `security/garak-rest.json` | address and format of the AI chat endpoint |
 | `renovate.json` | schedule and `timezone` (defaults: weekday nights and weekends, Asia/Jakarta) |
-| `ci/security.gitlab-ci.yml` | `LEGACY_SCAN_PATH` if the web code is not in `src` |
-| `AGENTS.md`, `DESIGN.md` | the example project rules (UI language, date and currency format, colors) |
+| `ci/security.gitlab-ci.yml` or `.github/workflows/pipeline.yml` | `LEGACY_SCAN_PATH` if the web code is not in `src` |
+| `AGENTS.md` | the TODO lines under "Project rules" |
+| `DESIGN.md` | everything above "Rules that stay". It is a starter without a style. [A filled-in example](../examples/DESIGN-public-service.md) |
+
+### GitHub Actions
+
+`.github/workflows/pipeline.yml` runs on every pull request and on every push to
+`main` or `master`. It uses the same tools and versions as the GitLab jobs, then
+builds the Docker image, starts it the way production does, and checks what it
+serves. It does not deploy and does not publish the image.
+
+Findings from semgrep, trivy, legacy-scan, and promptfoo show up as warnings on
+the run. To stop a merge on the rest, add a rule once: Settings > Rules >
+Rulesets > New branch ruleset, target the default branch, turn on "Require a pull
+request before merging" and "Require status checks to pass", and add `app`,
+`secrets`, and `image`. The names appear in the list after the first run.
+
+For the prompt tests, add `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` under
+Settings > Secrets and variables > Actions. Each run then costs money.
+
+For layer 3, install the [Renovate app](https://github.com/apps/renovate) on the
+repo. It reads the same `renovate.json`.
 
 ### API address per environment
 
-Staging and production run the same image, so the API address cannot be baked
+This part is for apps installed with `-Api`. Staging and production run the same image, so the API address cannot be baked
 in with `VITE_API_URL`: staging would then use the production API. Instead,
 nginx serves `/config.js` with the `API_URL` of that environment. Your app
 needs two changes:
@@ -131,9 +165,33 @@ needs two changes:
    `VITE_API_URL` is only for local development (`.env`). In TypeScript, declare
    the type once: `declare global { interface Window { __APP_CONFIG__?: { apiUrl?: string } } }`.
 
-If you use `vite-plugin-pwa`, keep the service worker from storing an old
-address: add `globIgnores: ["**/config.js"]` and a `NetworkFirst` runtime cache
-for `/config.js` to its `workbox` options.
+### PWA with `vite-plugin-pwa`
+
+The CSP only allows scripts from files. The plugin already registers the service
+worker from a file, so leave `injectRegister` out (checked with version 2.0.0):
+
+- `"inline"` puts the script in the page. The CSP blocks it, and the app does not
+  work offline.
+- `"script"` and `"script-defer"` pass the CSP, but with
+  `registerType: "autoUpdate"` a new release then waits until every open tab of
+  the app is closed.
+
+If the app uses `/config.js`, keep the service worker from storing an old API
+address:
+
+```js
+VitePWA({
+  registerType: "autoUpdate",
+  workbox: {
+    globIgnores: ["**/config.js"],
+    runtimeCaching: [{ urlPattern: /\/config\.js$/, handler: "NetworkFirst" }],
+  },
+})
+```
+
+Check it on the production build, not in `npm run dev`: open the app once, stop
+the server, and reload. The GitHub pipeline fails when it finds an inline script
+in the built page.
 
 ## C. Try it on your laptop before pushing
 

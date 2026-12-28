@@ -17,7 +17,7 @@ v1-basic/
 │  ├─ AGENTS.md            agent work order for every agent: plan, design, code, browser check, review
 │  ├─ CLAUDE.md            imports AGENTS.md for Claude Code
 │  ├─ .cursor/ .gemini/ .codex/ opencode.json   Playwright MCP for other agents
-│  ├─ DESIGN.md            example green visual style (#1B5E37), contrast checked to AA
+│  ├─ DESIGN.md            neutral design starter to fill in, contrast checked to AA
 │  ├─ .mcp.json            Playwright MCP (version pinned to 0.0.88)
 │  ├─ .claude/settings.json  project plugin list: superpowers + ui-ux-pro-max
 │  ├─ .gitlab-ci.yml       minimal example (only if the project has none)

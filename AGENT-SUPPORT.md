@@ -26,7 +26,8 @@ bash v3-full/install-pack.sh ~/work/my-app codex,cursor
 ```
 
 Agents: `claude`, `codex`, `cursor`, `copilot`, `gemini`, `opencode`, or `all`
-(default). `AGENTS.md` and everything outside layer 1 is always copied.
+(default). `AGENTS.md` is always copied. The API files, the AI test files, and the
+choice between GitHub and GitLab have [their own options](v3-full/INSTALL.md#b-copy-the-template-into-the-repo).
 
 ## 1. Rules: who reads what
 
