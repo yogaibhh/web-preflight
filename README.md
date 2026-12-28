@@ -170,7 +170,7 @@ include:
 | `security:secrets` | gitleaks | ❌ fails, blocks the merge |
 | `security:code` | semgrep (new findings only in MRs) | 🟠 warns |
 | `security:dependencies` | trivy | 🟠 warns |
-| `security:prompt` | promptfoo (only if `promptfooconfig.yaml` exists) | 🟠 warns |
+| `security:prompt` | promptfoo (only with `promptfooconfig.yaml` and an LLM API key; on `main`, see [`GUIDE.md` 1.5](v3-full/GUIDE.md#15-cicd-variables)) | 🟠 warns |
 | `security:modern-web` | Modern Web Guidance legacy-scan | 🟠 advice in the Code Quality widget |
 
 Once old findings are fixed, flip `allow_failure` to `false` so semgrep and trivy block too.

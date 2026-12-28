@@ -14,9 +14,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 # VITE_* variables are baked in at build time and are PUBLICLY visible in the browser.
-# Never put secrets in VITE_* variables.
-ARG VITE_API_URL=""
-ENV VITE_API_URL=$VITE_API_URL
+# Never put secrets in them, and nothing that differs between staging and
+# production: both run this same image. The API address is API_URL, see below.
 ARG GIT_SHA=unknown
 # The pipeline uses version.txt to confirm the new version is really live.
 RUN npm run build && echo "$GIT_SHA" > dist/version.txt
@@ -32,6 +31,12 @@ USER root
 RUN apk upgrade --no-cache
 COPY --chown=101:101 nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --chown=101:101 nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY --chown=101:101 nginx/runtime.conf.template /etc/nginx/templates/runtime.conf.template
+# API address, read when the container starts and served as /config.js. Set it
+# per environment. The result goes to /tmp because the root filesystem is read-only.
+ENV API_URL="" \
+    NGINX_ENVSUBST_OUTPUT_DIR=/tmp \
+    NGINX_ENVSUBST_FILTER=API_URL
 COPY --from=build --chown=101:101 /app/dist /usr/share/nginx/html
 USER 101
 EXPOSE 8080

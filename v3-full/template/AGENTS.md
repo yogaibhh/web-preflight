@@ -100,10 +100,16 @@ installed, limit output yourself (`| tail -50`, filter errors only).
 - Do not change `ci/`, `Dockerfile`, `nginx/`, or `renovate.json` unless
   asked. If they need changes, explain why in the plan.
 - `VITE_*` variables end up in browser JavaScript and are publicly readable.
-  Never put secrets there.
+  Never put secrets there, and nothing that differs between staging and
+  production: both run the same image.
+- The API address comes from `/config.js`, which each environment fills in with
+  its own `API_URL`. `index.html` loads `<script src="/config.js"></script>`
+  before the app bundle, and code reads
+  `window.__APP_CONFIG__?.apiUrl || import.meta.env.VITE_API_URL || ""`
+  (`VITE_API_URL` is for local development only). Never hardcode an API address.
 - New features must still pass `/healthz` and must not break the CSP in
-  `nginx/security-headers.conf`. If you need a new API domain, add it to
-  `connect-src` and mention it in the report.
+  `nginx/security-headers.conf`. The `API_URL` domain is allowed automatically.
+  If you need another domain, add it to `connect-src` and mention it in the report.
 - For AI features: add test cases to `promptfooconfig.yaml` (including one
   prompt injection attempt) before saying it is done.
 

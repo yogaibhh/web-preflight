@@ -101,22 +101,49 @@ Files you may need to adjust:
 
 | File | What to adjust |
 |---|---|
-| `nginx/security-headers.conf` | `connect-src` in the CSP if the API is on another domain |
+| `nginx/security-headers.conf` | `connect-src` in the CSP if the app calls more domains than `API_URL` |
 | `Dockerfile` | `npm run build` and the `dist` folder if it is not Vite |
-| `promptfooconfig.yaml` | delete it if there is no AI feature, or fill in real test cases |
+| `promptfooconfig.yaml` | fill in real test cases if there is an AI feature. Without an LLM API key in CI/CD Variables the job does not run |
 | `security/garak-rest.json` | address and format of the AI chat endpoint |
 | `renovate.json` | schedule and `timezone` (defaults: weekday nights and weekends, Asia/Jakarta) |
 | `ci/security.gitlab-ci.yml` | `LEGACY_SCAN_PATH` if the web code is not in `src` |
 | `AGENTS.md`, `DESIGN.md` | the example project rules (UI language, date and currency format, colors) |
+
+### API address per environment
+
+Staging and production run the same image, so the API address cannot be baked
+in with `VITE_API_URL`: staging would then use the production API. Instead,
+nginx serves `/config.js` with the `API_URL` of that environment. Your app
+needs two changes:
+
+1. In `index.html`, before the app's own script:
+
+   ```html
+   <script src="/config.js"></script>
+   ```
+
+2. Where the code reads the API address:
+
+   ```js
+   const API_URL = window.__APP_CONFIG__?.apiUrl || import.meta.env.VITE_API_URL || "";
+   ```
+
+   `VITE_API_URL` is only for local development (`.env`). In TypeScript, declare
+   the type once: `declare global { interface Window { __APP_CONFIG__?: { apiUrl?: string } } }`.
+
+If you use `vite-plugin-pwa`, keep the service worker from storing an old
+address: add `globIgnores: ["**/config.js"]` and a `NetworkFirst` runtime cache
+for `/config.js` to its `workbox` options.
 
 ## C. Try it on your laptop before pushing
 
 ```powershell
 npx modern-web-guidance@1.0.5 legacy-scan src --telemetry=false   # legacy web patterns, advice only
 docker build -t app:try --build-arg GIT_SHA=try .
-$env:IMAGE="app:try"; docker compose up -d
+$env:IMAGE="app:try"; $env:API_URL="https://api-staging.example.com"; docker compose up -d
 curl.exe -I http://127.0.0.1:8080/              # security headers present
 curl.exe http://127.0.0.1:8080/version.txt      # "try"
+curl.exe http://127.0.0.1:8080/config.js        # the API_URL from above
 docker compose down
 ```
 

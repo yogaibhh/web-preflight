@@ -18,8 +18,10 @@
 #
 # Fail or warn:
 #   - gitleaks FAILS when it finds a secret. Later stages (e.g. deploy)
-#     do not run. A secret that reached git must be treated as leaked:
-#     revoke/rotate it first, then clean up.
+#     do not run, except jobs with `needs:`, which skip the wait. Do not put
+#     `needs:` on an image build or deploy job unless it lists security:secrets.
+#     A secret that reached git must be treated as leaked: revoke/rotate it
+#     first, then clean up.
 #   - semgrep and trivy only WARN (orange job) at first, so the team has
 #     time to clean up old findings. Once clean, change
 #     `allow_failure: true` to `false` so they block too.
@@ -172,10 +174,15 @@ security:dependencies:
   allow_failure: true
 
 # ---------------------------------------------------------------------
-# Prompt tests for apps that use an LLM (promptfoo). Runs automatically
-# only when the repo has promptfooconfig.yaml. Keep the model API key in
-# CI/CD Variables (Masked + Protected), NEVER in a file. Each run calls the
-# model API, so it costs money. Docker image scanning is in ci/app.gitlab-ci.yml.
+# Prompt tests for apps that use an LLM (promptfoo). Runs only when the repo
+# has promptfooconfig.yaml AND the pipeline can read ANTHROPIC_API_KEY or
+# OPENAI_API_KEY (another provider: add its key to the rules below). Without a
+# key the job does not appear, so apps without AI are not bothered by it.
+# Keep the key in CI/CD Variables (Masked + Protected), NEVER in a file. A
+# Protected key is only readable on protected branches, so the job runs on the
+# default branch after the merge, before the staging deploy, and not in MRs.
+# Each run calls the model API, so it costs money. Docker image scanning is in
+# ci/app.gitlab-ci.yml.
 # ---------------------------------------------------------------------
 security:prompt:
   stage: test
@@ -193,9 +200,9 @@ security:prompt:
       - promptfoo-results.html
   allow_failure: true
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && ($ANTHROPIC_API_KEY || $OPENAI_API_KEY)
       exists: [promptfooconfig.yaml]
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && ($ANTHROPIC_API_KEY || $OPENAI_API_KEY)
       exists: [promptfooconfig.yaml]
 
 # ---------------------------------------------------------------------

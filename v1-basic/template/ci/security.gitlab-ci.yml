@@ -17,8 +17,10 @@
 #
 # Fail or warn:
 #   - gitleaks FAILS when it finds a secret. Later stages (e.g. deploy)
-#     do not run. A secret that reached git must be treated as leaked:
-#     revoke/rotate it first, then clean up.
+#     do not run, except jobs with `needs:`, which skip the wait. Do not put
+#     `needs:` on an image build or deploy job unless it lists security:secrets.
+#     A secret that reached git must be treated as leaked: revoke/rotate it
+#     first, then clean up.
 #   - semgrep and trivy only WARN (orange job) at first, so the team has
 #     time to clean up old findings. Once clean, change
 #     `allow_failure: true` to `false` so they block too.
@@ -203,7 +205,8 @@ security:dependencies:
 # OPTIONAL: prompt tests for apps that use an LLM (promptfoo).
 # Needs promptfooconfig.yaml in the repo and the API key as a CI/CD variable
 # that is Masked + Protected (Settings > CI/CD > Variables), NEVER in a file.
-# Each run calls the model API, so it costs money.
+# A Protected key is only readable on protected branches, so the job runs on the
+# default branch and not in MRs. Each run calls the model API, so it costs money.
 # ---------------------------------------------------------------------
 # security:prompt:
 #   stage: test
@@ -218,8 +221,8 @@ security:dependencies:
 #       - promptfoo-results.json
 #   allow_failure: true
 #   rules:
-#     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+#     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && ($ANTHROPIC_API_KEY || $OPENAI_API_KEY)
 #       changes:
 #         - promptfooconfig.yaml
 #         - "**/prompts/**/*"
-#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && ($ANTHROPIC_API_KEY || $OPENAI_API_KEY)

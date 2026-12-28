@@ -10,8 +10,6 @@ variables:
   DOCKER_IMAGE: "docker:29.10.2"
   DOCKER_DIND_IMAGE: "docker:29.10.2-dind"
   IMAGE_SHA: "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
-  # VITE_* variables for the image build. These are PUBLIC (they end up in browser JS).
-  VITE_API_URL: ""
 
 app:build:
   stage: build
@@ -48,12 +46,13 @@ app:build:
 image:build:
   extends: .docker
   stage: image
-  needs: [app:build]
+  # No `needs:` on purpose. With `needs: [app:build]` this job would start without
+  # waiting for the test stage, so staging would deploy even when gitleaks fails.
+  dependencies: []
   script:
-    - docker build --pull
-        --build-arg GIT_SHA="$CI_COMMIT_SHORT_SHA"
-        --build-arg VITE_API_URL="$VITE_API_URL"
-        -t "$IMAGE_SHA" .
+    # No API address here: staging and production run this same image. Each
+    # environment sets its own API_URL in the Coolify/Dokploy panel.
+    - docker build --pull --build-arg GIT_SHA="$CI_COMMIT_SHORT_SHA" -t "$IMAGE_SHA" .
     - docker push "$IMAGE_SHA"
   rules:
     # Company projects that build images in a DevOps pipeline: leave DEPLOY_TARGET

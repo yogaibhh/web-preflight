@@ -117,6 +117,10 @@ Create two apps of type **Docker Image**: one for staging, one for production.
   Deploy tokens, scope `read_registry`). Never use your personal token.
 - Container port: `8080`. Health check path: `/healthz`.
 - Domains: `staging.yourdomain.com` and `app.yourdomain.com`, automatic HTTPS.
+- Environment variable `API_URL` in each app: the staging API for the staging
+  app, the production API for the production app. Leave it empty if the API
+  is on the same domain. The app needs one script tag for this, see
+  `INSTALL.md` section B, "API address per environment".
 - Server secrets (if there is a backend) go in the app's panel, not in the repo.
 
 Note each app's UUID (Coolify) or Application ID (Dokploy), and create an
@@ -139,14 +143,19 @@ Settings > CI/CD > Variables. **Masked** = redacted in logs.
 | `COOLIFY_APP_UUID_STAGING` | staging app UUID | | yes |
 | `COOLIFY_APP_UUID_PRODUCTION` | production app UUID | | yes |
 | `DOKPLOY_URL`, `DOKPLOY_API_KEY`, `DOKPLOY_APP_ID_STAGING`, `DOKPLOY_APP_ID_PRODUCTION` | (if you use Dokploy) | key: **yes** | **yes** |
-| `VITE_API_URL` | `https://api.yourdomain.com` | | |
 | `GARAK_ENABLED` | `true` if there is an AI chat feature | | |
 | `GARAK_API_KEY` | staging AI endpoint token | **yes** | **yes** |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | for promptfoo | **yes** | **yes** |
 
 Protected variables are not available in MR pipelines from ordinary
 branches. That is on purpose: code that has not been reviewed cannot read
-the deploy token.
+the deploy token. It also means `security:prompt` does not run in MRs, only on
+`main` after the merge. To run it in MRs too, use a separate API key with a
+low spending limit that is Masked but not Protected.
+
+There is no API address in this table on purpose. Staging and production run
+the same image, so an address baked in at build time would make staging use
+the production API. Set `API_URL` per app in the panel (section 1.4).
 
 ### 1.6 Renovate
 
@@ -210,7 +219,7 @@ automatically. The MR pipeline runs:
 | `security:secrets` (gitleaks) | Red, the MR cannot be merged |
 | `security:code` (semgrep, new findings only) | Orange, read it first |
 | `security:dependencies` (trivy) | Orange, read it first |
-| `security:prompt` (promptfoo, if there is an AI feature) | Orange, read it first |
+| `security:prompt` (promptfoo, if there is an AI feature) | Orange, read it first. Runs on `main`, in MRs only with a key that is not Protected (section 1.5) |
 | `security:modern-web` (legacy-scan, old HTML/CSS/JS patterns) | Orange, advice only. Findings show in the MR Code Quality widget |
 
 ### 2.5 Review and merge
@@ -221,9 +230,10 @@ automatically. The MR pipeline runs:
 
 ### 2.6 After the merge: automatic staging
 
-The `main` pipeline builds the `:sha` image, scans it, then deploys to
-staging and **waits until `STAGING_URL/version.txt` shows this commit**.
-If the version has not changed within 5 minutes, the job turns red. So
+The `main` pipeline waits for the security jobs, builds the `:sha` image,
+scans it, then deploys to staging. If gitleaks finds a secret, no image is
+built and staging is not touched. The deploy job **waits until
+`STAGING_URL/version.txt` shows this commit**. If the version has not changed within 5 minutes, the job turns red. So
 green means the new version is really live, not just "deploy command sent".
 
 ---
@@ -249,14 +259,15 @@ config), except for the data. Never copy the production database to staging.
 
 | Kind | Place | Example |
 |---|---|---|
-| Public, needed by the browser | `VITE_*` in CI/CD Variables | API address |
+| Public, different per environment | `API_URL` in the Coolify/Dokploy panel, read from `/config.js` | API address |
+| Public, the same everywhere | `VITE_*`, baked into the image with an `ARG` in the Dockerfile | app name |
 | Backend secrets | Coolify/Dokploy panel (app env) | database password, LLM API key |
 | Pipeline secrets | CI/CD Variables, Masked + Protected | deploy token, promptfoo API key |
 | Local development | `.env` (already in `.gitignore`) | anything, your own values |
 | Example for the team | `.env.example` | obviously fake values |
 
-**Anything starting with `VITE_` is readable by anyone** who opens the app
-in a browser. Never put secrets there.
+**Anything starting with `VITE_`, and `API_URL`, is readable by anyone** who
+opens the app in a browser. Never put secrets there.
 
 ### 4.2 If a secret leaks into git
 
@@ -285,10 +296,11 @@ Renovate token. Write down the date.
 |---|---|
 | The latest `main` pipeline is green | CI/CD > Pipelines |
 | Staging runs the commit you want to release | open `STAGING_URL/version.txt` |
+| Staging uses the staging API, not the production one | open `STAGING_URL/config.js` |
 | Main flow tried by hand on staging, on phone and desktop | browser |
 | `staging-test:zap-baseline` run, no FAIL | manual job in the `main` pipeline |
 | `staging-test:nuclei` run, no high/critical findings | manual job |
-| If there is an AI feature: `staging-test:garak` and `security:prompt` read | manual job / MR |
+| If there is an AI feature: `staging-test:garak` and `security:prompt` read | manual job / `main` pipeline |
 | `image:scan` has no new CRITICAL | job in the `main` pipeline |
 | Database migrations are safe for the old version (see 6.2) | MR review |
 | Release notes written | Deploy > Releases |

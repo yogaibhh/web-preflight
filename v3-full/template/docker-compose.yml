@@ -7,6 +7,9 @@ services:
   web:
     image: ${IMAGE:?set IMAGE, e.g. registry.gitlab.com/group/project:v1.0.0}
     restart: unless-stopped
+    environment:
+      # Public API address for this environment. Empty = same domain as the app.
+      API_URL: ${API_URL:-}
     read_only: true
     tmpfs:
       - /tmp

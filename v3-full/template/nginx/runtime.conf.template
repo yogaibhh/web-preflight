@@ -1,0 +1,15 @@
+# Settings that differ per environment (staging, production). The nginx image
+# fills in API_URL when the container STARTS and writes the result to
+# /tmp/runtime.conf, so one image works with a different API per environment.
+# Set API_URL in the Coolify/Dokploy panel, per app. Empty = same domain as the app.
+
+map $host $api_url {
+    default "${API_URL}";
+}
+
+# Only scheme + host, for the CSP. A CSP source with a path (https://x.com/v1)
+# would block https://x.com/v1/users.
+map $api_url $api_origin {
+    default "";
+    "~^(?<api_scheme_host>https?://[^/]+)" $api_scheme_host;
+}

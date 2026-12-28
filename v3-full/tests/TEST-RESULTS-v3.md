@@ -126,3 +126,28 @@ install scripts take `-Agent` (PowerShell) or a second argument (bash).
 Not tested: Cursor and Windsurf apps, VS Code Copilot chat, Gemini CLI and
 Claude Code actually following `AGENTS.md` in a live session (needs model
 accounts), and Windows.
+
+## Fixes after the first release (28 Dec 2026, Windows 11)
+
+Four bugs found by reading and running the pack, plus one found while testing
+the first fix. No Docker or GitLab was available on this machine.
+
+| Bug | Fix |
+|---|---|
+| `install-pack` on a `.gitignore` without a final newline wrote `node_modules.env`, so `.env` was **not** ignored (v1, v2, v3) | The script adds the missing newline first |
+| `install-pack.sh` from a Windows checkout (CRLF) added every `.gitignore` line again on each run | It strips the CR |
+| `VITE_API_URL` was baked into the one image that staging and production share, so both used the same API | `API_URL` is read when the container starts and served as `/config.js`. The CSP follows it |
+| `image:build` had `needs: [app:build]`, so staging deployed even when gitleaks failed | No `needs:`, the image waits for the whole test stage |
+| `security:prompt` ran in MRs, where the Protected API key cannot be read, and in projects without AI | It only appears when the pipeline can read a key |
+
+| Check | How | Result |
+|---|---|---|
+| Installers | All 6 scripts (bash 5 in Git Bash, Windows PowerShell 5.1), 5 kinds of `.gitignore`, run twice each | `.env` ignored, old lines intact, no change on the second run |
+| nginx config | nginx 1.30.9 for Windows with only paths and port changed, `runtime.conf` rendered by the image's own envsubst script | `/config.js` and CSP right for a staging URL with a path, a production URL, and an empty one. 8 security headers on every route. nginx refuses to start without `runtime.conf` |
+| Vite | Production build of a sample `index.html` with the script tag | Tag kept, before the app bundle |
+| Pipeline | A small script that applies `rules`, `needs`, and stage order to the real YAML files, before and after | gitleaks fails on `main`: image and staging skipped (before: deployed). `security:prompt` only with a key |
+
+A company project without an AI key now gets 4 security jobs on `main`, not 5.
+
+Not tested: the built Docker image with `API_URL` (read-only filesystem
+included), and the new job order on a real GitLab Runner.

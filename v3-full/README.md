@@ -33,7 +33,8 @@ v3-full/
 │  ├─ ci/scripts/health-check.sh      waits until the new version is really live
 │  ├─ ci/scripts/legacy-scan-to-codequality.mjs  legacy-scan findings into the MR widget
 │  ├─ Dockerfile, Dockerfile.api      production images (non-root nginx SPA, FastAPI)
-│  ├─ nginx/                          SPA, PWA caching, 8 security headers
+│  ├─ nginx/                          SPA, PWA caching, 8 security headers, API_URL per environment
+│  ├─ public/config.js                local version of the per-environment settings
 │  ├─ docker-compose.yml              runs the image with hardening (read-only, non-root)
 │  ├─ renovate.json                   layer 3, update rules
 │  ├─ promptfooconfig.yaml, prompts/  example AI feature tests
