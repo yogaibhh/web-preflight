@@ -20,7 +20,8 @@ ARG GIT_SHA=unknown
 # The pipeline uses version.txt to confirm the new version is really live.
 RUN npm run build && echo "$GIT_SHA" > dist/version.txt
 
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine AS runtime
+# Published as nginx/, not nginxinc/. The old name stopped getting updates at 1.30.6.
+FROM nginx/nginx-unprivileged:1.30.9-alpine AS runtime
 # OCI labels so the image can be traced back to its commit.
 ARG GIT_SHA=unknown
 LABEL org.opencontainers.image.revision=$GIT_SHA \

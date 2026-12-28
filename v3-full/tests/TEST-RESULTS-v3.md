@@ -65,8 +65,8 @@ check scripts, and gitleaks were run again (see the last section).
   package vulnerabilities at test time (brotli, busybox, curl, openssl,
   expat) that already had patches. The Dockerfile now runs `apk upgrade` in
   the final stage. That step **could not be tested here** because the
-  Alpine mirror was blocked from the sandbox. `image:scan` on the first
-  pipeline will show the result.
+  Alpine mirror was blocked from the sandbox. Tested later on GitHub Actions,
+  see "First app built with the pack" below.
 - **CSP `style-src 'unsafe-inline'`** is left on purpose because many React
   libraries inject styles. Tighten it if your app does not need it.
 - **legacy-scan always exits with code 0**, findings or not. To make
@@ -149,5 +149,30 @@ the first fix. No Docker or GitLab was available on this machine.
 
 A company project without an AI key now gets 4 security jobs on `main`, not 5.
 
-Not tested: the built Docker image with `API_URL` (read-only filesystem
-included), and the new job order on a real GitLab Runner.
+Not tested: the new job order on a real GitLab Runner. The built Docker image
+with `API_URL` was tested afterwards, see below.
+
+## First app built with the pack (28 Dec 2026)
+
+[Cek Dulu](https://github.com/yogaibhh/cek-dulu-pesan), a small static web app,
+was built with the v3 template. Its pipeline runs the same tools and versions as
+this pack, ported to GitHub Actions.
+
+| Check | Result |
+|---|---|
+| Install, lint, tests, build on Node 22.24.0 | Passed |
+| gitleaks, semgrep, trivy on the repo | Ran, 0 findings |
+| `Dockerfile` | Builds. Starts read-only, without extra rights, as uid 101 |
+| nginx in that image | Security headers on every tested route, right cache headers, hidden files blocked, `/config.js` and CSP follow `API_URL` |
+| trivy on the image | 4 critical and 2 high in nginx 1.30.6, 0 after the fix below |
+
+**Fixed: the nginx image had moved.** On Docker Hub the unprivileged image went
+from `nginxinc/nginx-unprivileged` to `nginx/nginx-unprivileged`. The old name
+stopped at 1.30.6, and `apk upgrade` does not update nginx in this image. The
+template now uses the new name with 1.30.9, in `Dockerfile` and in the
+stable-branch rule in `renovate.json`.
+
+If your project already uses this pack, change both files by hand. Do not count
+on Renovate to switch the name for you.
+
+Not tested: the GitLab pipeline on a real Runner, and a deploy to a server.

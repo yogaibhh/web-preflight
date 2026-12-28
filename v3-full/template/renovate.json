@@ -85,7 +85,7 @@
         "docker"
       ],
       "matchDepNames": [
-        "nginxinc/nginx-unprivileged"
+        "nginx/nginx-unprivileged"
       ],
       "allowedVersions": "/^1\\.\\d*[02468]\\./"
     },
