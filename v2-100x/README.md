@@ -1,59 +1,58 @@
-# Paket web agen v2: alur kerja 100x
+# Web agent pack v2: the 100x workflow
 
-Versi kedua dari paket lapisan 1-2. Bedanya cuma di lapisan alur kerja:
-**superpowers diganti [DeadInternetStudios/100x-engineer-skill](https://github.com/DeadInternetStudios/100x-engineer-skill)**
-(MIT, rilis 0.2.0, masih beta). Desain dan CI keamanan sama persis dengan v1.
+The second version of the layer 1-2 pack. The only difference is the
+workflow layer: **superpowers is replaced by [DeadInternetStudios/100x-engineer-skill](https://github.com/DeadInternetStudios/100x-engineer-skill)**
+(MIT, release 0.2.0, still beta). Design and security CI are identical to v1.
 
-## v1 atau v2?
+## v1 or v2?
 
 | | v1 (superpowers) | v2 (100x) |
 |---|---|---|
-| Alur kerja | brainstorming, rencana, TDD, review | ukur besar tugas, bangun, buktikan, judge model kedua |
-| Bukti selesai | agen cek sendiri lewat Playwright MCP (aturan di CLAUDE.md) | `100x shots` cek 6 ukuran layar otomatis + kuitansi bukti + judge terpisah |
-| Review | review oleh agen yang sama | judge dari model berbeda (contoh: Sonnet bangun, Opus menilai) |
-| Laporan | ringkasan di chat | `.100x/REPORT.html` dengan screenshot dan temuan judge |
-| Pemasangan | 1 perintah plugin | alat CLI (npm, cek SHA-256) + tautan skill + Playwright sendiri |
-| Butuh | Claude Code | Node 22+, Git for Windows, Claude Code |
-| Biaya kuota | sedang | perbaikan bug ringan; fitur 1 review; `/100x-cook` dan overnight berat (berjam-jam) |
-| Kalau kuota habis di tengah | mulai lagi | `/100x-continue` lanjut dari `.100x/STATE.md` |
-| Kematangan | stabil, banyak dipakai | beta, satu pembuat |
-| Risiko | TDD-nya bisa menghapus kode yang ditulis sebelum test | bawaan deploy preview otomatis (paket ini menyuruh mematikannya), watchdog terjadwal di mode overnight |
+| Workflow | brainstorming, plan, TDD, review | size the task, build, prove it, second-model judge |
+| Proof of done | the agent checks itself with Playwright MCP (rule in CLAUDE.md) | `100x shots` checks 6 screen sizes automatically + proof receipts + a separate judge |
+| Review | review by the same agent | judge from a different model (e.g. Sonnet builds, Opus judges) |
+| Report | summary in chat | `.100x/REPORT.html` with screenshots and judge findings |
+| Install | 1 plugin command | CLI tool (npm, SHA-256 check) + skill links + its own Playwright |
+| Needs | Claude Code | Node 22+, Git for Windows, Claude Code |
+| Quota cost | medium | light for bug fixes; features get 1 review; `/100x-cook` and overnight are heavy (hours) |
+| If quota runs out midway | start over | `/100x-continue` resumes from `.100x/STATE.md` |
+| Maturity | stable, widely used | beta, one author |
+| Risks | its TDD can delete code written before the tests | auto preview deploy by default (this pack turns it off), scheduled watchdog in overnight mode |
 
-Saranku: **v2 untuk proyek pribadi dan POC** yang hasilnya mau ditunjukkan
-(laporan + screenshot + judge cocok untuk demo). **v1 untuk repo kantor**
-dulu, karena lebih ringan dan lebih matang. Jangan pasang dua-duanya di satu
-proyek.
+Suggestion: **v2 for personal projects and POCs** you want to show off
+(report + screenshots + judge suit a demo). **v1 for company repos** for now,
+since it is lighter and more mature. Never install both in one project.
 
-## Mode 100x yang hemat kuota
+## Quota-friendly 100x modes
 
-| Tugas | Ketik | Beban |
+| Task | Type | Load |
 |---|---|---|
-| Perbaiki bug | `/100x <bug>` | Ringan, tanpa review model kedua |
-| Fitur kecil | `/100x <fitur>` | Satu review |
-| Ide masih kabur | `/100x-adhd` | Tanya jawab, belum membangun |
-| Tanpa model kedua | `/100x-solo` | Satu chat, menilai sendiri, laporan tertulis UNREVIEWED |
-| Aplikasi utuh | `/100x-cook` | Berat, bisa berjam-jam. Hindari di paket Pro |
-| Tampilan awal cepat | `/100x-mockup` | Cepat tapi **bukan** hemat (sekitar 6x token agen biasa menurut uji pembuatnya) |
+| Fix a bug | `/100x <bug>` | Light, no second-model review |
+| Small feature | `/100x <feature>` | One review |
+| Fuzzy idea | `/100x-adhd` | Q&A, no building yet |
+| No second model | `/100x-solo` | One chat, judges itself, report marked UNREVIEWED |
+| Whole app | `/100x-cook` | Heavy, can take hours. Avoid on the Pro plan |
+| Quick first look | `/100x-mockup` | Fast but **not** cheap (about 6x a normal agent's tokens per its author's tests) |
 
-Plus `100x config preset lite --global` supaya run panjang tetap ringan.
+Plus `100x config preset lite --global` so long runs stay light.
 
-## Isi
+## Contents
 
 ```
 v2-100x/
-├─ README.md            ini
-├─ PASANG.md            langkah pasang di Windows PowerShell
-├─ pasang-paket.ps1     salin template ke proyek tanpa menimpa file lama
-├─ template/            disalin ke root proyek
-│  ├─ CLAUDE.md          aturan proyek untuk alur 100x (mode, desain, shots, rahasia, deploy)
-│  ├─ DESIGN.md          sama dengan v1
-│  ├─ .claude/settings.json  ui-ux-pro-max aktif, superpowers dimatikan untuk proyek ini
-│  ├─ .gitlab-ci.yml, ci/keamanan.gitlab-ci.yml  sama dengan v1
-│  ├─ .gitleaks.toml, .semgrepignore, .trivyignore  sama dengan v1
-│  └─ .gitignore.tambahan  v1 + .100x/ dan 100x-shots/
-├─ opsional/.mcp.json   Playwright MCP kalau masih mau eksplorasi manual
-└─ uji/HASIL-UJI-v2.md  apa yang sudah dan belum diuji
+├─ README.md            this file
+├─ INSTALL.md           install steps for Windows PowerShell
+├─ install-pack.ps1     copies the template into a project without overwriting files
+├─ template/            copied into the project root
+│  ├─ CLAUDE.md          project rules for the 100x flow (modes, design, shots, secrets, deploy)
+│  ├─ DESIGN.md          same as v1
+│  ├─ .claude/settings.json  ui-ux-pro-max on, superpowers off for this project
+│  ├─ .gitlab-ci.yml, ci/security.gitlab-ci.yml  same as v1
+│  ├─ .gitleaks.toml, .semgrepignore, .trivyignore  same as v1
+│  └─ .gitignore.additions  v1 + .100x/ and 100x-shots/
+├─ optional/.mcp.json   Playwright MCP if you still want manual exploring
+└─ tests/TEST-RESULTS-v2.md  what was and was not tested
 ```
 
-Hasil uji CI (gitleaks, semgrep, trivy) ada di paket v1, file `uji/HASIL-UJI.md`,
-karena file CI-nya identik.
+CI test results (gitleaks, semgrep, trivy) are in pack v1, file
+`v1-basic/tests/TEST-RESULTS.md`, because the CI files are identical.

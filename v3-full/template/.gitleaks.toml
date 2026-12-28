@@ -1,0 +1,29 @@
+# Project gitleaks config. Used automatically when it sits in the repo root.
+# Uses all built-in gitleaks rules, then adds exceptions as needed.
+
+title = "project gitleaks"
+
+[extend]
+useDefault = true
+
+# Exceptions. Add only things that are DEFINITELY not secrets
+# (e.g. dummy values in tests). Every exception line should be
+# approved by someone else through MR review.
+[[allowlists]]
+description = "Files that never hold secrets"
+paths = [
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''(^|/)yarn\.lock$''',
+  '''(^|/)\.env\.example$''',
+]
+
+# Example exception for a fake value used on purpose in tests:
+# [[allowlists]]
+# description = "Fake token in tests"
+# regexes = ['''replace-with-real-token''']
+
+# Example: ignore an old commit whose secret was ALREADY revoked/rotated:
+# [[allowlists]]
+# description = "Old token revoked on 27 Dec 2026"
+# commits = ["old-commit-sha"]

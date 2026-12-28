@@ -1,0 +1,107 @@
+# =====================================================================
+# Build, test, and the app's Docker image.
+# Principle: the image is built ONCE from the default branch, tested on
+# staging, then the exact same image is promoted to production via a tag.
+# No rebuild at release time, so what runs in production = what was tested.
+# =====================================================================
+
+variables:
+  NODE_IMAGE: "node:22.24.0-bookworm-slim"
+  DOCKER_IMAGE: "docker:29.10.2"
+  DOCKER_DIND_IMAGE: "docker:29.10.2-dind"
+  IMAGE_SHA: "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+  # VITE_* variables for the image build. These are PUBLIC (they end up in browser JS).
+  VITE_API_URL: ""
+
+app:build:
+  stage: build
+  image: $NODE_IMAGE
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+  script:
+    - npm ci --cache .npm --prefer-offline --no-audit --no-fund
+    - npm run lint --if-present
+    - npm test --if-present
+    - npm run build
+  artifacts:
+    expire_in: 7 days
+    paths: [dist/]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+# Docker-in-Docker needs a runner in privileged mode. GitLab.com shared
+# runners support it. Company runners: ask DevOps first.
+.docker:
+  image: $DOCKER_IMAGE
+  services:
+    - name: $DOCKER_DIND_IMAGE
+      alias: docker
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+
+image:build:
+  extends: .docker
+  stage: image
+  needs: [app:build]
+  script:
+    - docker build --pull
+        --build-arg GIT_SHA="$CI_COMMIT_SHORT_SHA"
+        --build-arg VITE_API_URL="$VITE_API_URL"
+        -t "$IMAGE_SHA" .
+    - docker push "$IMAGE_SHA"
+  rules:
+    # Company projects that build images in a DevOps pipeline: leave DEPLOY_TARGET
+    # and BUILD_IMAGE empty, and the image jobs will not run.
+    - if: ($DEPLOY_TARGET || $BUILD_IMAGE == "true") && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+image:scan:
+  stage: image
+  needs: [image:build]
+  image:
+    name: $TRIVY_IMAGE
+    entrypoint: [""]
+  variables:
+    TRIVY_USERNAME: "$CI_REGISTRY_USER"
+    TRIVY_PASSWORD: "$CI_REGISTRY_PASSWORD"
+    TRIVY_AUTH_URL: "$CI_REGISTRY"
+    TRIVY_CACHE_DIR: ".trivycache/"
+    TRIVY_NO_PROGRESS: "true"
+  cache:
+    key: trivy-db
+    paths: [.trivycache/]
+  script:
+    - trivy image "$IMAGE_SHA" --format json --output trivy-image.json
+    - trivy convert --format template --template "@/contrib/gitlab.tpl" --output gl-container-scanning-report.json trivy-image.json
+    - trivy convert --format table --severity "$TRIVY_SEVERITY" --exit-code 1 trivy-image.json
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [trivy-image.json]
+    reports:
+      container_scanning: gl-container-scanning-report.json
+  allow_failure: true
+  rules:
+    - if: ($DEPLOY_TARGET || $BUILD_IMAGE == "true") && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# Release: tag vX.Y.Z points at a commit that ALREADY passed the default
+# branch pipeline. This job does not rebuild. It takes that commit's image and
+# tags it with the version. If that image does not exist, the job fails with a clear message.
+image:promote:
+  extends: .docker
+  stage: image
+  script:
+    - |
+      if ! docker pull "$IMAGE_SHA"; then
+        echo "Image $IMAGE_SHA does not exist yet. Tag a commit whose default branch pipeline is green." >&2
+        exit 1
+      fi
+    - docker tag "$IMAGE_SHA" "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+  rules:
+    - if: ($DEPLOY_TARGET || $BUILD_IMAGE == "true") && $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/

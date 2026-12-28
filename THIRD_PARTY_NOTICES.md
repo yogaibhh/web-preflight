@@ -1,14 +1,14 @@
-# Lisensi pihak ketiga
+# Third-party notices
 
-Repo ini berlisensi MIT (lihat `LICENSE`). Dua bagian diambil atau diadaptasi
-dari proyek lain, dan lisensi aslinya tetap berlaku untuk bagian itu.
+This repo is MIT licensed (see `LICENSE`). Two parts are taken or adapted
+from other projects, and their original licenses still apply to those parts.
 
 ## 1. Format DESIGN.md: VoltAgent/awesome-design-md
 
-Dipakai di `*/template/DESIGN.md`. Strukturnya mengikuti format DESIGN.md dari
-https://github.com/VoltAgent/awesome-design-md. Warna, ukuran, dan aturannya
-sudah diganti untuk aplikasi layanan publik. Tema ini bukan gaya resmi merek
-mana pun.
+Used in `*/template/DESIGN.md`. Its structure follows the DESIGN.md format from
+https://github.com/VoltAgent/awesome-design-md. The colors, sizes, and rules
+were replaced for a public service app. This theme is not the official style
+of any brand.
 
 ```
 MIT License
@@ -36,9 +36,10 @@ SOFTWARE.
 
 ## 2. docker-compose.yml Langfuse
 
-`v3-lengkap/server/langfuse/docker-compose.yml` adalah salinan apa adanya dari
-https://github.com/langfuse/langfuse (cabang main, diambil 28 Des 2026). File
-ini berada di luar folder `ee/`, jadi berlaku bagian MIT di bawah.
+`v3-full/server/langfuse/docker-compose.yml` is an as-is copy from
+https://github.com/langfuse/langfuse (main branch, fetched 28 Dec 2026), with
+only its 3-line header comment translated. The file is outside the `ee/`
+folders, so the MIT part below applies.
 
 ```
 Copyright (c) 2023-2026 ClickHouse, Inc.
@@ -68,28 +69,28 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Alat yang hanya dipanggil, tidak disalin
+## Tools that are only called, not copied
 
-Alat berikut tidak ada kodenya di repo ini. Repo ini hanya berisi perintah
-pasang, versi, dan konfigurasi untuk memanggilnya. Lisensinya berlaku saat
-kamu memasang alatnya:
+None of these tools' code is in this repo. The repo only holds install
+commands, versions, and config for calling them. Their licenses apply when
+you install the tools:
 
-| Alat | Lisensi | Catatan |
+| Tool | License | Notes |
 |---|---|---|
 | obra/superpowers | MIT | |
 | nextlevelbuilder/ui-ux-pro-max-skill | MIT | |
 | GoogleChrome/modern-web-guidance | Apache-2.0 | |
 | DeadInternetStudios/100x-engineer-skill | MIT | v2 |
 | microsoft/playwright-mcp | Apache-2.0 | |
-| mksglu/context-mode | Elastic License 2.0 | bukan open source murni, opsional |
+| mksglu/context-mode | Elastic License 2.0 | not pure open source, optional |
 | gitleaks | MIT | |
-| semgrep (engine) | LGPL-2.1 | ruleset dari semgrep.dev punya lisensi sendiri |
+| semgrep (engine) | LGPL-2.1 | semgrep.dev rulesets have their own license |
 | trivy | Apache-2.0 | |
 | promptfoo | MIT | |
-| Renovate | AGPL-3.0 | dipakai sebagai alat, tidak disalin |
+| Renovate | AGPL-3.0 | used as a tool, not copied |
 | ZAP | Apache-2.0 | |
 | nuclei | MIT | |
 | NVIDIA/garak | Apache-2.0 | |
 | CrowdSec | MIT | |
 | Uptime Kuma | MIT | |
-| Langfuse | MIT (kecuali folder `ee/`) | |
+| Langfuse | MIT (except the `ee/` folders) | |

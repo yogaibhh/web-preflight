@@ -1,58 +1,61 @@
-# Aturan kerja agen di proyek ini (paket v2, alur 100x)
+# How the agent works in this project (pack v2, 100x workflow)
 
-File ini dibaca Claude Code tiap sesi, dan skill 100x membacanya sebagai
-aturan pemilik proyek. Aturan di sini didahulukan dari bawaan 100x.
+Claude Code reads this file every session, and the 100x skill reads it as
+the project owner's rules. The rules here take priority over 100x defaults.
 
-Alat per lapisan:
-- Alur kerja dan bukti selesai: skill **100x** (`/100x` dan mode-modenya).
-- Aturan UI: **ui-ux-pro-max**, dengan `DESIGN.md` sebagai sumber gaya.
-- Cek layar: `100x shots` (bagian dari 100x). Playwright MCP tidak dipakai
-  default di v2.
-- Hemat konteks (opsional): context-mode.
+Tool per layer:
+- Workflow and proof of done: the **100x** skill (`/100x` and its modes).
+- UI rules: **ui-ux-pro-max**, with `DESIGN.md` as the style source.
+- Screen checks: `100x shots` (part of 100x). Playwright MCP is not used by
+  default in v2.
+- Saving context (optional): context-mode.
 
-Jangan pakai superpowers bersamaan dengan 100x. Keduanya mengatur alur kerja
-dan akan saling tabrak.
+Never use superpowers together with 100x. Both control the workflow and
+will clash.
 
-## Mode yang dipakai
+## Modes in use
 
-- Perbaikan bug: `/100x <jelaskan bug>`. Tunjukkan bug, perbaiki penyebab,
-  tunjukkan langkah yang sama sudah jalan. Tanpa review model kedua.
-- Fitur baru di aplikasi yang ada: `/100x <jelaskan fitur>`. Satu kali review.
-- Ide masih kabur: `/100x-adhd` dulu sampai jadi rencana.
-- Aplikasi baru utuh atau kerja semalaman (`/100x-cook`, `/100x-overnight`,
-  `/100x-grind`): hanya kalau pemilik menyebut mode itu sendiri. Mode ini
-  berjam-jam dan menghabiskan banyak kuota.
-- `/100x-mockup` bukan mode hemat (bisa sekitar 6x token agen biasa). Pakai
-  hanya untuk tampilan awal yang diminta.
+- Bug fix: `/100x <describe the bug>`. Show the bug, fix the cause, show the
+  same steps now work. No second-model review.
+- New feature in an existing app: `/100x <describe the feature>`. One review.
+- Fuzzy idea: `/100x-adhd` first until it becomes a plan.
+- A whole new app or overnight work (`/100x-cook`, `/100x-overnight`,
+  `/100x-grind`): only when the owner names that mode themselves. These modes
+  run for hours and use a lot of quota.
+- `/100x-mockup` is not a cheap mode (can be about 6x the tokens of a normal
+  agent). Use it only for a first look that was asked for.
 
-## Aturan proyek
+## Project rules (example, adapt to your project)
 
-- **Desain.** Sebelum menulis UI, baca `DESIGN.md`. Itu satu-satunya sumber
-  warna, huruf, jarak, dan komponen. Saran ui-ux-pro-max yang bertabrakan
-  dengan `DESIGN.md` kalah. Jangan bikin palet atau gaya baru tanpa diminta.
-- **Cek layar.** Untuk setiap perubahan UI, jalankan `100x shots` ke dev
-  server dengan matrix standar (HP 360 dan 390, tablet, desktop). Hasil
-  "broken" harus nol sebelum lapor selesai. "Weak" (tombol di bawah 44px,
-  teks di bawah 12px) diperbaiki kecuali ada alasan yang ditulis di laporan.
-- **Bahasa.** Teks UI dalam Bahasa Indonesia yang singkat. Tanggal "27 Des
-  2026", uang "Rp 1.250.000". Jangan tampilkan kode mentah (ID, enum,
-  status_code) ke pengguna.
-- **Mobile-first.** Aplikasi ini PWA dan banyak dibuka di HP. Desktop disusun
-  ulang (sidebar + grid), bukan tampilan HP yang ditarik melebar.
-- **Rahasia.** Jangan pernah menulis password, token, API key, atau connection
-  string di kode, test, contoh, laporan `.100x/`, atau commit. Pakai `.env`
-  yang tidak di-commit. Contoh di `.env.example` harus jelas palsu.
-- **Data.** Data contoh dan seed harus sintetis. Jangan pakai data warga atau
-  data produksi, termasuk saat 100x membuat data uji atau screenshot.
-- **Deploy.** Jangan deploy apa pun, termasuk preview, kecuali pemilik minta
-  di pesannya. Deploy kantor lewat pipeline DevOps, bukan dari laptop.
-- **CI keamanan.** Jangan ubah job gitleaks, semgrep, trivy di
-  `ci/keamanan.gitlab-ci.yml` supaya pipeline hijau. Perbaiki kodenya, atau
-  tanya dulu sebelum menambah pengecualian.
-- **Library baru** harus disebut alasannya di rencana.
+- **Design.** Before writing UI, read `DESIGN.md`. It is the only source of
+  colors, fonts, spacing, and components. ui-ux-pro-max advice that
+  conflicts with `DESIGN.md` loses. Do not invent a new palette or style
+  unless asked.
+- **Screen checks.** For every UI change, run `100x shots` against the dev
+  server with the standard matrix (phone 360 and 390, tablet, desktop).
+  "Broken" results must be zero before reporting done. "Weak" results
+  (buttons under 44px, text under 12px) get fixed unless the report states
+  a reason.
+- **Language.** UI language: Indonesian, short and plain. Dates "27 Des
+  2026", currency "Rp 1.250.000" (change these for your project). Never show
+  raw codes (IDs, enums, status_code) to users.
+- **Mobile-first.** The app is a PWA and is mostly opened on phones. Desktop
+  gets its own layout (sidebar + grid), not a stretched phone layout.
+- **Secrets.** Never write passwords, tokens, API keys, or connection strings
+  in code, tests, examples, `.100x/` reports, or commits. Use a `.env` that
+  is not committed. Examples in `.env.example` must be obviously fake.
+- **Data.** Sample and seed data must be synthetic. Never use real citizen,
+  customer, or production data, including when 100x creates test data or
+  screenshots.
+- **Deploy.** Do not deploy anything, including previews, unless the owner
+  asks in their message. Company deploys go through the DevOps pipeline, not
+  from a laptop.
+- **Security CI.** Never change the gitleaks, semgrep, or trivy jobs in
+  `ci/security.gitlab-ci.yml` to make the pipeline green. Fix the code, or
+  ask before adding an exception.
+- **New libraries** must have their reason stated in the plan.
 
-## Laporan selesai
+## Done report
 
-Pakai ringkasan dari `100x finish`. Tambahkan: hasil `100x shots` (broken dan
-weak), apa yang belum dicek, dan apakah review dijalankan atau tertulis
-UNREVIEWED.
+Use the summary from `100x finish`. Add: `100x shots` results (broken and
+weak), what was not checked, and whether review ran or it says UNREVIEWED.

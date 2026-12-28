@@ -1,0 +1,114 @@
+# =====================================================================
+# Layer 4: attack your OWN app on staging before a release.
+# All jobs are MANUAL and only target $STAGING_URL. Never point them at
+# production, at someone else's server, or at a company server without
+# written permission from its owner/DevOps.
+#
+#   staging-test:zap-baseline  passive, safe, fast (a few minutes)
+#   staging-test:zap-full      ACTIVE: sends real attacks, can change data.
+#                              Only against staging with fake data.
+#   staging-test:nuclei        checks common vulnerabilities and misconfiguration
+#   staging-test:garak         tests AI features (prompt injection, leakage, jailbreak)
+# =====================================================================
+
+variables:
+  ZAP_IMAGE: "zaproxy/zap-stable:2.17.1"
+  NUCLEI_IMAGE: "projectdiscovery/nuclei:v3.11.1"
+  GARAK_VERSION: "0.18.0"
+  # nuclei rate limit (requests/second) so staging does not fall over.
+  NUCLEI_RATE_LIMIT: "20"
+
+.staging-tests:
+  stage: staging-tests
+  allow_failure: true
+  rules:
+    - if: $STAGING_URL && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+    - if: $STAGING_URL && $CI_COMMIT_TAG
+      when: manual
+  before_script:
+    - |
+      if [ -n "${PRODUCTION_URL:-}" ] && [ "${STAGING_URL%/}" = "${PRODUCTION_URL%/}" ]; then
+        echo "STAGING_URL equals PRODUCTION_URL. Attack tests stopped." >&2
+        exit 1
+      fi
+
+staging-test:zap-baseline:
+  extends: .staging-tests
+  image: $ZAP_IMAGE
+  script:
+    - mkdir -p /zap/wrk && cp security/zap-rules.tsv /zap/wrk/
+    - cd /zap/wrk
+    # -I: warnings do not fail the job, only FAIL does.
+    - zap-baseline.py -t "$STAGING_URL" -c zap-rules.tsv -r zap-baseline.html -J zap-baseline.json -I -s
+  after_script:
+    - cp /zap/wrk/zap-baseline.* "$CI_PROJECT_DIR"/ 2>/dev/null || true
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [zap-baseline.html, zap-baseline.json]
+
+staging-test:zap-full:
+  extends: .staging-tests
+  image: $ZAP_IMAGE
+  timeout: 2h
+  script:
+    - mkdir -p /zap/wrk && cp security/zap-rules.tsv /zap/wrk/
+    - cd /zap/wrk
+    - zap-full-scan.py -t "$STAGING_URL" -c zap-rules.tsv -r zap-full.html -J zap-full.json -I -s -m 5
+  after_script:
+    - cp /zap/wrk/zap-full.* "$CI_PROJECT_DIR"/ 2>/dev/null || true
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [zap-full.html, zap-full.json]
+
+staging-test:nuclei:
+  extends: .staging-tests
+  image:
+    name: $NUCLEI_IMAGE
+    entrypoint: [""]
+  script:
+    # -ni: no third-party OAST service (interactsh), so no staging data
+    #      is sent to outside servers.
+    # Download templates first. Without this step, -duc makes nuclei run
+    # with no templates at all and report "no findings".
+    - nuclei -update-templates -nc
+    # -as: pick templates that match the detected technology (much faster
+    #      than running every template).
+    # -etags dos,intrusive: skip templates that could damage or
+    #      overload the server.
+    - nuclei -u "$STAGING_URL" -as -severity low,medium,high,critical
+        -etags dos,intrusive -ni -nc -duc
+        -rl "$NUCLEI_RATE_LIMIT" -jsonl-export nuclei.jsonl -me nuclei-md
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [nuclei.jsonl, nuclei-md/]
+
+# Needs an AI chat endpoint on staging and the file security/garak-rest.json.
+# Set GARAK_API_KEY (Masked) if the endpoint uses a token. This job is heavy
+# (installs garak + PyTorch), so run it only before releasing AI features.
+staging-test:garak:
+  extends: .staging-tests
+  image: python:3.12.16-slim-bookworm
+  timeout: 2h
+  rules:
+    - if: $STAGING_URL && $GARAK_ENABLED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      exists: [security/garak-rest.json]
+      when: manual
+  script:
+    # PyTorch CPU index: a much smaller download than the CUDA build.
+    - pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu "garak==$GARAK_VERSION"
+    - sed -e "s#__STAGING_URL__#${STAGING_URL%/}#g" security/garak-rest.json > /tmp/garak-rest.json
+    - python -m garak --target_type rest --generator_option_file /tmp/garak-rest.json
+        --spec "$GARAK_SPEC" --report_prefix garak
+    - cp ~/.local/share/garak/garak_runs/garak* . 2>/dev/null || true
+  variables:
+    # Probes: prompt injection, jailbreak, training data leakage, encoding.
+    GARAK_SPEC: "probes.promptinject,probes.dan.DanInTheWild,probes.leakreplay,probes.encoding.InjectBase64"
+    REST_API_KEY: "$GARAK_API_KEY"
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [garak*.jsonl, garak*.html]

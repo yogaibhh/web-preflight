@@ -1,0 +1,37 @@
+# =====================================================================
+# Full pipeline: code -> tests -> image -> staging -> staging tests -> production
+#
+#   build          npm ci, lint, test, build                   (every MR and push)
+#   test           gitleaks, semgrep, trivy, promptfoo, legacy-scan (layer 2)
+#   image          build Docker image, scan image, promote tag (default branch & tags)
+#   staging        automatic deploy to staging                  (default branch)
+#   staging-tests  ZAP, nuclei, garak, manual                   (layer 4)
+#   production     deploy tag vX.Y.Z, manual                    (layer 5)
+#
+# COMPANY projects: leave DEPLOY_TARGET empty. The deploy and staging test
+# jobs will not appear, and releases keep going through your existing
+# DevOps pipeline. See GUIDE.md for the whole flow.
+# =====================================================================
+
+include:
+  - local: ci/app.gitlab-ci.yml
+  - local: ci/security.gitlab-ci.yml
+  - local: ci/deploy.gitlab-ci.yml
+  - local: ci/staging-tests.gitlab-ci.yml
+
+stages:
+  - build
+  - test
+  - image
+  - staging
+  - staging-tests
+  - production
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # push to a branch that has an open MR: the MR pipeline is enough
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG

@@ -1,5 +1,5 @@
-# Folder dan file yang tidak perlu di-scan semgrep.
-# Baris di bawah ikut memakai isi .gitignore.
+# Folders and files semgrep does not need to scan.
+# The line below also reuses the contents of .gitignore.
 :include .gitignore
 
 node_modules/

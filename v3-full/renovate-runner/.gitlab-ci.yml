@@ -1,0 +1,23 @@
+# =====================================================================
+# Layer 3: Renovate. This goes in a SEPARATE PROJECT (e.g. group/renovate-runner),
+# not in the app repo. One runner can maintain many repos.
+#
+# Set up in this runner project (Settings > CI/CD > Variables, Masked+Protected):
+#   RENOVATE_TOKEN             Project/Group Access Token, scopes: api,
+#                              read_user, write_repository. Role Developer.
+#   RENOVATE_GITHUB_COM_TOKEN  GitHub token with no scopes (only to read
+#                              changelogs and avoid rate limits)
+#   RENOVATE_EXTRA_FLAGS       list of repos, space separated:
+#                              "group/app-one group/app-two"
+# Then Build > Pipeline schedules: e.g. "0 * * * *" (hourly).
+# =====================================================================
+
+include:
+  - remote: https://gitlab.com/renovate-bot/renovate-runner/-/raw/v27.0.0/templates/renovate.gitlab-ci.yml
+
+variables:
+  # Renovate version is pinned. Bump it via Renovate's own MR in this repo.
+  CI_RENOVATE_IMAGE: ghcr.io/renovatebot/renovate:45.56.4
+  # New repos without renovate.json are left alone.
+  RENOVATE_ONBOARDING: "false"
+  RENOVATE_REQUIRE_CONFIG: "required"

@@ -1,0 +1,33 @@
+# Layer 6: Uptime Kuma, watch whether apps are up + Telegram alerts.
+#   docker compose up -d     then open it through the domain set in your proxy
+#
+# Put it on a server SEPARATE from the apps it watches if you can. If it is
+# the same server and the server dies, the monitor dies too and you get
+# no alert at all.
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.13
+    container_name: uptime-kuma
+    restart: unless-stopped
+    volumes:
+      - uptime-kuma-data:/app/data
+    ports:
+      # Localhost only. Public access goes through a reverse proxy (Traefik in
+      # Coolify/Dokploy) with HTTPS; never open port 3001 to the internet.
+      - "127.0.0.1:3001:3001"
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "extra/healthcheck"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  uptime-kuma-data:

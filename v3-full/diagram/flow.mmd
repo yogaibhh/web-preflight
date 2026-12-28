@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph L1["1 · Laptop, agent"]
+    A["Branch feat/..."] --> B["Claude Code: plan, design,<br/>Modern Web Guidance,<br/>test, code, check phone + desktop"]
+  end
+  subgraph L2["2 · Guard on every push, CI"]
+    C["build + test"] --> D["gitleaks blocks<br/>semgrep, trivy, promptfoo,<br/>legacy-scan (advice)"]
+  end
+  subgraph L3["3 · Maintenance"]
+    R["Renovate: library update MRs"]
+  end
+  subgraph L5["5 · Image and deploy"]
+    E["build image once :sha<br/>+ scan image"] --> G["automatic staging deploy<br/>wait until version is live"]
+    I["promote :sha to :vX.Y.Z"] --> J["production deploy, manual button<br/>wait until version is live"]
+  end
+  subgraph L4["4 · Staging tests, manual"]
+    H["ZAP, nuclei, garak"]
+  end
+  subgraph L6["6 · Production"]
+    K["Uptime Kuma to Telegram<br/>CrowdSec, Langfuse"]
+  end
+  B -->|push + MR| C
+  R -.->|MR| C
+  D -->|review + merge to main| E
+  G --> H
+  H -->|create tag vX.Y.Z| I
+  J --> K
+  K -.->|problem: Re-deploy old version| J

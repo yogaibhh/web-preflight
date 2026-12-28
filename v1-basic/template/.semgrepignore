@@ -1,0 +1,19 @@
+# Folders and files semgrep does not need to scan.
+# The line below also reuses the contents of .gitignore.
+:include .gitignore
+
+node_modules/
+dist/
+build/
+coverage/
+.next/
+.vite/
+public/
+vendor/
+.venv/
+venv/
+__pycache__/
+*.min.js
+*.map
+.trivycache/
+.playwright-mcp/

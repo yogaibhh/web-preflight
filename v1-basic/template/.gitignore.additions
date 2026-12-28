@@ -1,0 +1,9 @@
+# Add these lines to the project's .gitignore
+.env
+.env.*
+!.env.example
+.playwright-mcp/
+.trivycache/
+gl-*.json
+gl-*.xml
+trivy-results.json

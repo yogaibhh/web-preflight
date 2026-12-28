@@ -1,0 +1,5 @@
+# SSH login attempts from host logs. Ubuntu/Debian write to auth.log.
+filenames:
+  - /var/log/host/auth.log
+labels:
+  type: syslog

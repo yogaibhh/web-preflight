@@ -1,0 +1,50 @@
+# Layer 6: CrowdSec, detect and block attacker IPs.
+#
+# CrowdSec in the container only DETECTS. The bouncer does the blocking.
+# This pack uses the firewall bouncer installed on the host (see
+# INSTALL-BOUNCER.md), because it blocks at the iptables/nftables level for
+# every service, including SSH and the Traefik built into Coolify/Dokploy.
+#
+#   cp .env.example .env   # then fill in BOUNCER_KEY_FIREWALL
+#   docker compose up -d
+services:
+  crowdsec:
+    image: crowdsecurity/crowdsec:v1.8.3
+    container_name: crowdsec
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Jakarta
+      # Rule collections: Linux/SSH, Traefik (Coolify/Dokploy proxy), common
+      # HTTP attacks, and popular CVEs.
+      COLLECTIONS: >-
+        crowdsecurity/linux
+        crowdsecurity/sshd
+        crowdsecurity/traefik
+        crowdsecurity/base-http-scenarios
+        crowdsecurity/http-cve
+      # The bouncer key comes from .env, so no manual cscli step.
+      BOUNCER_KEY_firewall: ${BOUNCER_KEY_FIREWALL:?set BOUNCER_KEY_FIREWALL in .env}
+    volumes:
+      - ./acquis.d:/etc/crowdsec/acquis.d:ro
+      - crowdsec-config:/etc/crowdsec
+      - crowdsec-data:/var/lib/crowdsec/data
+      # Host logs (SSH via journald/auth.log).
+      - /var/log:/var/log/host:ro
+      # Reads the Traefik container logs. The socket is read-only, but Docker
+      # socket access is still a high privilege: do not swap in other images here.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      # Local API only for the bouncer on this host.
+      - "127.0.0.1:8080:8080"
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "cscli", "lapi", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  crowdsec-config:
+  crowdsec-data:

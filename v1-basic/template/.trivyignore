@@ -1,0 +1,6 @@
+# Trivy findings that are DELIBERATELY ignored, one ID per line.
+# Write the reason and date above each one, and remove it once it can be fixed.
+#
+# Example:
+# # No fixed version yet, the affected feature is not used. 27 Dec 2026
+# CVE-2024-00000

@@ -1,0 +1,134 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    "docker:pinDigests"
+  ],
+  "timezone": "Asia/Jakarta",
+  "schedule": [
+    "after 10pm every weekday",
+    "every weekend"
+  ],
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "labels": [
+    "dependencies"
+  ],
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "labels": [
+      "security"
+    ],
+    "schedule": [
+      "at any time"
+    ]
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": [
+      "before 6am on monday"
+    ]
+  },
+  "packageRules": [
+    {
+      "description": "Patch and minor devDependencies grouped into one MR a week",
+      "matchDepTypes": [
+        "devDependencies"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "minor"
+      ],
+      "groupName": "devDependencies (non-major)",
+      "schedule": [
+        "before 6am on monday"
+      ]
+    },
+    {
+      "description": "Major versions always get their own MR and need approval in the Dependency Dashboard",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "CI images (scanners) grouped to avoid a flood of MRs",
+      "matchManagers": [
+        "gitlabci"
+      ],
+      "groupName": "image CI"
+    },
+    {
+      "description": "Wait 3 days after an npm release, to avoid packages that get pulled or compromised",
+      "matchDatasources": [
+        "npm"
+      ],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Node LTS (even) versions only",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchDepNames": [
+        "node"
+      ],
+      "allowedVersions": "/^(22|24|26|28)\\./"
+    },
+    {
+      "description": "nginx stable branch only (even minor)",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchDepNames": [
+        "nginxinc/nginx-unprivileged"
+      ],
+      "allowedVersions": "/^1\\.\\d*[02468]\\./"
+    },
+    {
+      "description": "Python version bumps (3.12 to 3.13 etc.) need approval, since libraries may not be ready",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchDepNames": [
+        "python"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "dependencyDashboardApproval": true
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Images written as variables in CI files (e.g. TRIVY_IMAGE: \"aquasec/trivy:0.77.0\")",
+      "managerFilePatterns": [
+        "/(^|/)\\.gitlab-ci\\.yml$/",
+        "/^ci/.+\\.gitlab-ci\\.yml$/"
+      ],
+      "matchStrings": [
+        "[A-Z_]+_IMAGE: \"(?<depName>[a-z0-9./_-]+):(?<currentValue>[^\"@\\s]+)\""
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "promptfoo, modern-web-guidance, and garak versions written in CI files",
+      "managerFilePatterns": [
+        "/^ci/.+\\.gitlab-ci\\.yml$/"
+      ],
+      "matchStrings": [
+        "npx --yes (?<depName>promptfoo|modern-web-guidance)@(?<currentValue>[0-9.]+)",
+        "GARAK_VERSION: \"(?<currentValue>[0-9.]+)\""
+      ],
+      "datasourceTemplate": "{{#if depName}}npm{{else}}pypi{{/if}}",
+      "depNameTemplate": "{{#if depName}}{{depName}}{{else}}garak{{/if}}"
+    }
+  ]
+}

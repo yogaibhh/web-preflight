@@ -1,6 +1,6 @@
-# Daftar temuan trivy yang SENGAJA diabaikan, satu ID per baris.
-# Tulis alasan dan tanggal di atasnya, dan hapus lagi kalau sudah bisa diperbaiki.
+# Trivy findings that are DELIBERATELY ignored, one ID per line.
+# Write the reason and date above each one, and remove it once it can be fixed.
 #
-# Contoh:
-# # Belum ada versi perbaikan, fitur yang terdampak tidak dipakai. 27 Des 2026
+# Example:
+# # No fixed version yet, the affected feature is not used. 27 Dec 2026
 # CVE-2024-00000

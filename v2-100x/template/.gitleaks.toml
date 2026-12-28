@@ -1,16 +1,16 @@
-# Config gitleaks proyek. Otomatis dipakai kalau ada di root repo.
-# Pakai semua aturan bawaan gitleaks, lalu tambah pengecualian seperlunya.
+# Project gitleaks config. Used automatically when it sits in the repo root.
+# Uses all built-in gitleaks rules, then adds exceptions as needed.
 
-title = "gitleaks proyek"
+title = "project gitleaks"
 
 [extend]
 useDefault = true
 
-# Pengecualian. Tambah hanya untuk hal yang PASTI bukan rahasia
-# (contoh: nilai dummy di test). Setiap baris pengecualian sebaiknya
-# disetujui orang lain lewat review MR.
+# Exceptions. Add only things that are DEFINITELY not secrets
+# (e.g. dummy values in tests). Every exception line should be
+# approved by someone else through MR review.
 [[allowlists]]
-description = "File yang bukan tempat rahasia"
+description = "Files that never hold secrets"
 paths = [
   '''(^|/)package-lock\.json$''',
   '''(^|/)pnpm-lock\.yaml$''',
@@ -18,12 +18,12 @@ paths = [
   '''(^|/)\.env\.example$''',
 ]
 
-# Contoh pengecualian nilai palsu yang sengaja dipakai di test:
+# Example exception for a fake value used on purpose in tests:
 # [[allowlists]]
-# description = "Token palsu di test"
-# regexes = ['''ganti-dengan-token-asli''']
+# description = "Fake token in tests"
+# regexes = ['''replace-with-real-token''']
 
-# Contoh mengabaikan commit lama yang rahasianya SUDAH dicabut/diganti:
+# Example: ignore an old commit whose secret was ALREADY revoked/rotated:
 # [[allowlists]]
-# description = "Token lama sudah dicabut 27 Des 2026"
-# commits = ["sha-commit-lama"]
+# description = "Old token revoked on 27 Dec 2026"
+# commits = ["old-commit-sha"]

@@ -1,0 +1,11 @@
+# ZAP rules: ID<TAB>IGNORE|INFO|WARN|FAIL<TAB>note
+# Everything defaults to WARN. Raise to FAIL what must block a release.
+10020	FAIL	(X-Frame-Options missing)
+10021	FAIL	(X-Content-Type-Options missing)
+10035	FAIL	(Strict-Transport-Security missing)
+10038	FAIL	(Content-Security-Policy missing)
+10054	WARN	(Cookie without SameSite)
+10010	FAIL	(Cookie without HttpOnly)
+10011	FAIL	(Cookie without Secure)
+10096	INFO	(Timestamp Disclosure, usually a false positive in JS bundles)
+10109	INFO	(Modern Web Application, informational only)

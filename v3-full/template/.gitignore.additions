@@ -1,0 +1,18 @@
+# Add these lines to the project's .gitignore
+.env
+.env.*
+!.env.example
+.playwright-mcp/
+.trivycache/
+gl-*.json
+gl-*.xml
+trivy-results.json
+node_modules/
+dist/
+zap-*.html
+zap-*.json
+nuclei*.jsonl
+nuclei-md/
+promptfoo-results.*
+garak*.jsonl
+garak*.html

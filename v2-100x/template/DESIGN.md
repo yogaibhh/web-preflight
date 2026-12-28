@@ -1,8 +1,8 @@
 ---
 version: alpha
-name: hijau-layanan-publik
-description: Gaya visual aplikasi layanan publik pemerintah daerah (tema contoh, silakan ganti warnanya). Satu hijau tua sebagai warna merek, permukaan putih dan abu kehijauan, huruf sans yang mudah dibaca, kartu membulat, teks sedikit. Dibuat untuk PWA yang lebih sering dibuka di HP daripada di laptop, dan untuk dasbor pegawai di desktop.
-source: Struktur file mengikuti format DESIGN.md dari VoltAgent/awesome-design-md (MIT), diadaptasi dari analisis gaya Wise. Warna, ukuran, dan aturan di bawah sudah diganti untuk aplikasi layanan publik.
+name: public-service-green
+description: Visual style for a local government public service app (example theme, feel free to change the colors). One dark green as the brand color, white and green-gray surfaces, an easy-to-read sans font, rounded cards, little text. Made for a PWA opened more often on phones than laptops, plus a staff dashboard on desktop.
+source: File structure follows the DESIGN.md format from VoltAgent/awesome-design-md (MIT), adapted from its style analysis of Wise. Colors, sizes, and rules below were replaced for a public service app.
 
 colors:
   primary: "#1B5E37"
@@ -29,7 +29,7 @@ colors:
 
 typography:
   font-family: Inter, "Segoe UI", Roboto, system-ui, sans-serif
-  angka: '"Inter", system-ui, sans-serif; font-variant-numeric: tabular-nums'
+  numbers: '"Inter", system-ui, sans-serif; font-variant-numeric: tabular-nums'
   display:
     fontSize: 28px
     fontWeight: 700
@@ -80,17 +80,17 @@ spacing:
   3xl: 48px
 
 breakpoints:
-  hp: 360px
+  phone: 360px
   tablet: 768px
   desktop: 1024px
-  lebar: 1280px
+  wide: 1280px
 
 components:
   top-bar:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
     height: 56px
-  bottom-nav-hp:
+  bottom-nav-phone:
     backgroundColor: "{colors.canvas}"
     activeColor: "{colors.primary}"
     inactiveColor: "{colors.mute}"
@@ -152,88 +152,92 @@ components:
     typography: "{typography.caption}"
     padding: "{spacing.xs} {spacing.md}"
     variants:
-      diajukan: { backgroundColor: "{colors.info-bg}", textColor: "{colors.info}" }
-      diproses: { backgroundColor: "{colors.warning-bg}", textColor: "{colors.warning}" }
-      selesai: { backgroundColor: "{colors.positive-bg}", textColor: "{colors.positive}" }
-      ditolak: { backgroundColor: "{colors.negative-bg}", textColor: "{colors.negative}" }
+      submitted: { backgroundColor: "{colors.info-bg}", textColor: "{colors.info}" }
+      in-progress: { backgroundColor: "{colors.warning-bg}", textColor: "{colors.warning}" }
+      done: { backgroundColor: "{colors.positive-bg}", textColor: "{colors.positive}" }
+      rejected: { backgroundColor: "{colors.negative-bg}", textColor: "{colors.negative}" }
 ---
 
-## Gambaran
+## Overview
 
-Aplikasi pemerintahan yang dipakai dua jenis orang: warga atau petugas lapangan
-di HP, dan pegawai OPD di laptop kantor. Tampilannya harus tenang, jelas, dan
-cepat dipahami. Satu warna merek (hijau tua `#1B5E37`), sisanya putih dan abu
-kehijauan. Kuning emas (`accent`) hanya untuk sorotan kecil, misalnya penanda
-"baru" atau satu angka penting, jangan untuk tombol utama.
+A government app used by two kinds of people: residents or field officers on
+phones, and agency staff on office laptops. It should feel calm, clear, and
+quick to understand. One brand color (dark green `#1B5E37`), the rest white
+and green-gray. Golden yellow (`accent`) is only for small highlights, such as
+a "new" marker or one key number, never for the main button.
 
-## Warna
+## Colors
 
-- **Merek:** `primary` untuk top bar, tombol utama, tautan, dan item menu aktif.
-  `primary-soft` untuk latar item aktif dan tombol sekunder.
-- **Permukaan:** `canvas` putih untuk kartu dan form, `canvas-soft` untuk latar
-  halaman dan header tabel.
-- **Teks:** `ink` untuk judul dan angka, `body` untuk paragraf, `mute` untuk
-  label dan keterangan kecil.
-- **Status:** biru (`info`) diajukan, oranye tua (`warning`) diproses, hijau
-  (`positive`) selesai, merah (`negative`) ditolak atau error. Status selalu
-  pakai teks juga, jangan cuma warna.
-- Semua pasangan teks dan latar di atas lolos kontras WCAG AA (minimal 4.5:1).
-  Jangan menurunkan kontras demi "lebih lembut".
+- **Brand:** `primary` for the top bar, main buttons, links, and the active menu
+  item. `primary-soft` for the active item background and secondary buttons.
+- **Surfaces:** white `canvas` for cards and forms, `canvas-soft` for the page
+  background and table headers.
+- **Text:** `ink` for headings and numbers, `body` for paragraphs, `mute` for
+  labels and small notes.
+- **Status:** blue (`info`) submitted, dark orange (`warning`) in progress,
+  green (`positive`) done, red (`negative`) rejected or error. Status always
+  uses text too, never color alone.
+- Every text and background pair above passes WCAG AA contrast (at least
+  4.5:1). Do not lower contrast to look "softer".
 
-## Huruf
+## Type
 
-- Inter, jatuh ke Segoe UI di Windows dan Roboto di Android.
-- Angka di dasbor dan tabel pakai `tabular-nums` supaya kolom rata.
-- Maksimal tiga ukuran di satu layar HP. Jangan pakai huruf di bawah 12px.
+- Inter, falling back to Segoe UI on Windows and Roboto on Android.
+- Numbers in dashboards and tables use `tabular-nums` so columns line up.
+- At most three sizes on one phone screen. Never use text below 12px.
 
-## Tata letak
+## Layout
 
-- Grid jarak kelipatan 4px.
-- **HP (360-767px):** satu kolom, top bar 56px, navigasi bawah 64px dengan
-  maksimal 5 item, tombol utama melebar penuh di bawah form.
-- **Tablet (768-1023px):** dua kolom kartu, navigasi bawah masih boleh.
-- **Desktop (1024px ke atas):** sidebar kiri 248px, konten maksimal 1280px,
-  dasbor pakai grid kartu statistik 4 kolom lalu tabel atau grafik.
-- Desktop bukan tampilan HP yang ditarik melebar. Susun ulang jadi
+- Spacing grid in multiples of 4px.
+- **Phone (360-767px):** one column, 56px top bar, 64px bottom navigation with
+  at most 5 items, full-width main button below the form.
+- **Tablet (768-1023px):** two card columns, bottom navigation still allowed.
+- **Desktop (1024px and up):** 248px left sidebar, content at most 1280px,
+  dashboards use a 4-column stat card grid, then a table or chart.
+- Desktop is not a stretched phone layout. Rearrange it into
   sidebar + grid.
-- Target sentuh minimal 44x44px.
+- Touch targets at least 44x44px.
 
-## Bentuk dan kedalaman
+## Shape and depth
 
-- Sudut: 8px input, 12px tombol, 16px kartu, pill untuk badge.
-- Bayangan tipis saja (`0 1px 2px rgba(19,32,26,0.06)`) untuk kartu. Modal boleh
+- Corners: 8px inputs, 12px buttons, 16px cards, pill for badges.
+- Light shadow only (`0 1px 2px rgba(19,32,26,0.06)`) for cards. Modals may use
   `0 8px 24px rgba(19,32,26,0.16)`.
-- Garis tepi `border` 1px lebih diutamakan daripada bayangan tebal.
+- Prefer a 1px `border` line over heavy shadows.
 
-## Komponen
+## Components
 
-- **Tombol:** satu tombol utama per layar. Aksi berbahaya (hapus, tolak) pakai
-  `button-danger` dan selalu minta konfirmasi.
-- **Form:** label di atas input, bukan placeholder sebagai label. Pesan error
-  di bawah input, warna `negative`, kalimat yang bilang cara memperbaiki.
-- **Kartu statistik:** label kecil di atas (`mute`), angka besar (`stat`), lalu
-  perubahan dibanding periode lalu kalau ada.
-- **Tabel:** di HP berubah jadi daftar kartu. Kolom aksi paling kanan.
-- **State kosong:** satu kalimat apa yang terjadi + satu tombol aksi.
-- **Loading:** skeleton, bukan spinner di tengah layar kosong.
+- **Buttons:** one main button per screen. Dangerous actions (delete, reject)
+  use `button-danger` and always ask for confirmation.
+- **Forms:** labels above inputs, never placeholders as labels. Error messages
+  below the input, in `negative`, with a sentence that says how to fix it.
+- **Stat cards:** small label on top (`mute`), big number (`stat`), then the
+  change from the previous period if there is one.
+- **Tables:** on phones they turn into a list of cards. Action column on the
+  far right.
+- **Empty state:** one sentence about what happened + one action button.
+- **Loading:** skeletons, not a spinner in the middle of an empty screen.
 
-## Animasi
+## Motion
 
-Seperlunya: 150-250ms, ease-out, untuk buka-tutup panel, modal, dan perubahan
-status. Hormati `prefers-reduced-motion`. Kalau transitions.dev terpasang,
-ambil resep dari sana, jangan bikin animasi sendiri yang berbeda-beda.
+Only as needed: 150-250ms, ease-out, for opening and closing panels, modals,
+and status changes. Respect `prefers-reduced-motion`. If transitions.dev is
+installed, take recipes from there instead of writing different animations
+on each screen.
 
-## Lakukan
+## Do
 
-- Tulis label singkat: "Ajukan", "Simpan", "Lihat detail".
-- Tanggal "27 Des 2026", jam "14.30 WIB", uang "Rp 1.250.000".
-- Tampilkan nama, bukan kode (nama OPD, bukan `opd_id`).
-- Cek tampilan di 390px dan 1366px sebelum bilang selesai.
+- Write short labels. Example labels from the original Indonesian app:
+  "Ajukan" (Submit), "Simpan" (Save), "Lihat detail" (View details).
+- Use the date, time, and currency format of your users. Example from the
+  original app: "27 Des 2026", "14.30 WIB", "Rp 1.250.000".
+- Show names, not codes (the agency name, not `agency_id`).
+- Check the layout at 390px and 1366px before saying it is done.
 
-## Jangan
+## Don't
 
-- Jangan tambah warna merek kedua, gradasi, atau glassmorphism.
-- Jangan pakai teks penjelasan panjang di atas form. Kalau perlu, satu kalimat.
-- Jangan pakai logo atau lambang daerah buatan sendiri. Kalau butuh logo resmi,
-  pakai file yang diberikan klien.
-- Jangan sembunyikan status hanya dengan warna.
+- Do not add a second brand color, gradients, or glassmorphism.
+- Do not put long explanations above a form. One sentence if needed.
+- Do not draw your own logo or official emblem. If you need an official
+  logo, use the file the client provides.
+- Do not show status with color alone.

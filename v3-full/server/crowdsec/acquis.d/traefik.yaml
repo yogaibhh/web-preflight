@@ -1,0 +1,10 @@
+# Traefik access logs from the Coolify or Dokploy proxy container.
+# Container name: Coolify = coolify-proxy, Dokploy = dokploy-traefik.
+# Check with: docker ps --format '{{.Names}}'
+# The Traefik access log must be on. See INSTALL-BOUNCER.md step 2.
+source: docker
+container_name:
+  - coolify-proxy
+  - dokploy-traefik
+labels:
+  type: traefik

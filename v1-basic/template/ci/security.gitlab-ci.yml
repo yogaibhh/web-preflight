@@ -1,0 +1,225 @@
+# =====================================================================
+# Layer 2: security guards on every push (gitleaks, semgrep, trivy)
+#
+# Usage: add this to your project's .gitlab-ci.yml
+#
+#   include:
+#     - local: ci/security.gitlab-ci.yml
+#
+# Jobs run in the "test" stage (a GitLab default stage). If your project
+# defines its own `stages:` list, make sure "test" is in it.
+#
+# When they run:
+#   - merge request          -> scan only the MR changes (fast, focused)
+#   - push to default branch -> full scan (gitleaks: entire git history)
+#   - tag                    -> full scan
+#   - push to another branch without an open MR -> scan the newly pushed commits
+#
+# Fail or warn:
+#   - gitleaks FAILS when it finds a secret. Later stages (e.g. deploy)
+#     do not run. A secret that reached git must be treated as leaked:
+#     revoke/rotate it first, then clean up.
+#   - semgrep and trivy only WARN (orange job) at first, so the team has
+#     time to clean up old findings. Once clean, change
+#     `allow_failure: true` to `false` so they block too.
+#
+# Image versions are pinned for stable results. Bump them now and then.
+# =====================================================================
+
+variables:
+  GITLEAKS_IMAGE: "zricethezav/gitleaks:v8.30.1"
+  SEMGREP_IMAGE: "semgrep/semgrep:1.190.0"
+  TRIVY_IMAGE: "aquasec/trivy:0.77.0"
+  # Semgrep rulesets. Fetched from semgrep.dev when the job runs, so the
+  # runner needs internet access to semgrep.dev. No login or token needed.
+  SEMGREP_RULES: "p/javascript p/typescript p/react p/python"
+  # Extra semgrep options. Example, drop an irrelevant rule:
+  # "--exclude-rule typescript.react.portability.i18next.jsx-not-internationalized"
+  SEMGREP_EXTRA_ARGS: ""
+  # Trivy severities that count. Add MEDIUM once you are clean.
+  TRIVY_SEVERITY: "HIGH,CRITICAL"
+
+.security-rules:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    # Other branches: run only when there is no open MR, to avoid duplicates.
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+# ---------------------------------------------------------------------
+# Committed secrets (tokens, passwords, API keys). BLOCKS.
+# ---------------------------------------------------------------------
+security:secrets:
+  extends: .security-rules
+  image:
+    name: $GITLEAKS_IMAGE
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: "0" # needs full history
+  script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - |
+      ZERO="0000000000000000000000000000000000000000"
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        RANGE="$CI_MERGE_REQUEST_DIFF_BASE_SHA..$CI_COMMIT_SHA"
+        echo "MR: scanning commits $RANGE"
+      elif [ -n "$CI_COMMIT_TAG" ] || [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
+        RANGE="$CI_COMMIT_SHA"
+        echo "Default branch/tag: scanning full history up to $CI_COMMIT_SHA"
+      elif [ -n "$CI_COMMIT_BEFORE_SHA" ] && [ "$CI_COMMIT_BEFORE_SHA" != "$ZERO" ] \
+           && git cat-file -e "$CI_COMMIT_BEFORE_SHA^{commit}" 2>/dev/null; then
+        RANGE="$CI_COMMIT_BEFORE_SHA..$CI_COMMIT_SHA"
+        echo "Push: scanning new commits $RANGE"
+      else
+        RANGE="$CI_COMMIT_SHA"
+        echo "New branch: scanning the whole branch history"
+      fi
+      gitleaks git . \
+        --log-opts="$RANGE" \
+        --redact \
+        --no-banner \
+        --verbose \
+        --report-format junit \
+        --report-path gl-gitleaks-junit.xml
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - gl-gitleaks-junit.xml
+    reports:
+      junit: gl-gitleaks-junit.xml
+  allow_failure: false
+
+# ---------------------------------------------------------------------
+# Risky code patterns (XSS, SQL injection, eval, command injection). WARNS.
+# ---------------------------------------------------------------------
+security:code:
+  extends: .security-rules
+  image: $SEMGREP_IMAGE
+  variables:
+    GIT_DEPTH: "0" # needs history for MR (baseline) mode
+    # The semgrep image assumes code is in /src. Point it at the CI project
+    # folder, otherwise the job fails right away with "without a code volume".
+    SEMGREP_SRC_DIRECTORY: "$CI_PROJECT_DIR"
+  script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - |
+      CONFIGS=""
+      for r in $SEMGREP_RULES; do CONFIGS="$CONFIGS --config $r"; done
+      BASELINE=""
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        # In MRs only NEW findings are reported, not old ones.
+        BASELINE="--baseline-commit $CI_MERGE_REQUEST_DIFF_BASE_SHA"
+      fi
+      semgrep scan $CONFIGS $BASELINE $SEMGREP_EXTRA_ARGS \
+        --metrics=off \
+        --error \
+        --gitlab-sast-output=gl-sast-report.json \
+        --junit-xml-output=gl-semgrep-junit.xml
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - gl-sast-report.json
+      - gl-semgrep-junit.xml
+    reports:
+      # The SAST MR widget only shows on GitLab Ultimate.
+      # On Free/Premium, results still show in the Tests tab (junit).
+      sast: gl-sast-report.json
+      junit: gl-semgrep-junit.xml
+  allow_failure: true
+
+# ---------------------------------------------------------------------
+# Vulnerable libraries + risky config (Dockerfile, Kubernetes, Terraform). WARNS.
+# ---------------------------------------------------------------------
+security:dependencies:
+  extends: .security-rules
+  image:
+    name: $TRIVY_IMAGE
+    entrypoint: [""]
+  variables:
+    TRIVY_CACHE_DIR: ".trivycache/"
+    TRIVY_NO_PROGRESS: "true"
+  cache:
+    key: trivy-db
+    paths:
+      - .trivycache/
+  script:
+    # Scan once, then convert the result into several formats.
+    # Needs a lockfile (package-lock.json / pnpm-lock.yaml / yarn.lock,
+    # poetry.lock / requirements.txt) so library versions can be read.
+    - trivy fs . --scanners vuln,misconfig --skip-dirs node_modules --skip-dirs .trivycache --format json --output trivy-results.json
+    - trivy convert --format template --template "@/contrib/gitlab-codequality.tpl" --output gl-codequality.json trivy-results.json
+    - trivy convert --format table --severity "$TRIVY_SEVERITY" --exit-code 1 trivy-results.json
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - trivy-results.json
+      - gl-codequality.json
+    reports:
+      # Shows in the MR Code Quality widget (available on GitLab Free).
+      codequality: gl-codequality.json
+  allow_failure: true
+
+# ---------------------------------------------------------------------
+# OPTIONAL: scan the built Docker image. Enable once the pipeline has a
+# job that pushes the image to the GitLab registry. Put it in a stage after build.
+# ---------------------------------------------------------------------
+# security:image:
+#   stage: test
+#   image:
+#     name: $TRIVY_IMAGE
+#     entrypoint: [""]
+#   variables:
+#     TRIVY_USERNAME: "$CI_REGISTRY_USER"
+#     TRIVY_PASSWORD: "$CI_REGISTRY_PASSWORD"
+#     TRIVY_AUTH_URL: "$CI_REGISTRY"
+#     TRIVY_CACHE_DIR: ".trivycache/"
+#     TRIVY_NO_PROGRESS: "true"
+#     IMAGE_REF: "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+#   cache:
+#     key: trivy-db
+#     paths:
+#       - .trivycache/
+#   script:
+#     - trivy image "$IMAGE_REF" --format json --output trivy-image.json
+#     - trivy convert --format template --template "@/contrib/gitlab.tpl" --output gl-container-scanning-report.json trivy-image.json
+#     - trivy convert --format table --severity "$TRIVY_SEVERITY" --exit-code 1 trivy-image.json
+#   artifacts:
+#     when: always
+#     reports:
+#       container_scanning: gl-container-scanning-report.json
+#   allow_failure: true
+#   rules:
+#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+#     - if: $CI_COMMIT_TAG
+
+# ---------------------------------------------------------------------
+# OPTIONAL: prompt tests for apps that use an LLM (promptfoo).
+# Needs promptfooconfig.yaml in the repo and the API key as a CI/CD variable
+# that is Masked + Protected (Settings > CI/CD > Variables), NEVER in a file.
+# Each run calls the model API, so it costs money.
+# ---------------------------------------------------------------------
+# security:prompt:
+#   stage: test
+#   image: node:22-alpine
+#   variables:
+#     PROMPTFOO_DISABLE_TELEMETRY: "1"
+#   script:
+#     - npx --yes promptfoo@0.128.0 eval -c promptfooconfig.yaml --no-progress-bar --output promptfoo-results.json
+#   artifacts:
+#     when: always
+#     paths:
+#       - promptfoo-results.json
+#   allow_failure: true
+#   rules:
+#     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+#       changes:
+#         - promptfooconfig.yaml
+#         - "**/prompts/**/*"
+#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

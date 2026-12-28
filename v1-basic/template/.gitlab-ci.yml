@@ -1,0 +1,11 @@
+# Minimal example .gitlab-ci.yml that uses the security pack.
+# If your project already has a .gitlab-ci.yml, do NOT overwrite it:
+# just add the `include` block below to the existing file.
+
+include:
+  - local: ci/security.gitlab-ci.yml
+
+stages:
+  - build
+  - test
+  - deploy

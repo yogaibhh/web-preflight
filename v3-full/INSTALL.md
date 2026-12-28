@@ -1,0 +1,114 @@
+# Installing pack v3 (Windows PowerShell)
+
+Install in layer order. Layers 1 and 2 can be used in any project right away.
+Layers 3 to 6 are for personal projects, or for company projects **once
+DevOps agrees**.
+
+| Layer | Contents | Where it goes | Guide |
+|---|---|---|---|
+| 1. Agent | superpowers, ui-ux-pro-max, DESIGN.md, Modern Web Guidance, Playwright MCP, context-mode | laptop + repo | section A |
+| 2. Security CI | gitleaks, semgrep, trivy, promptfoo, legacy-scan | repo (`ci/security.gitlab-ci.yml`) | section B |
+| 3. Maintenance | Renovate | separate GitLab project + `renovate.json` in the repo | `renovate-runner/README.md` |
+| 4. Staging tests | ZAP, nuclei, garak | repo (`ci/staging-tests.gitlab-ci.yml`) | `GUIDE.md` 5.1 |
+| 5. Deploy | Dockerfile, nginx, Coolify/Dokploy | repo + Coolify/Dokploy panel | `GUIDE.md` 1.4, 5 |
+| 6. Production | CrowdSec, Uptime Kuma, Langfuse | server | `server/README.md` |
+
+## A. Layer 1: the agent on your laptop
+
+Same as pack v1, plus Modern Web Guidance and without transitions.dev.
+In short, in Claude Code:
+
+```
+/plugin install superpowers@claude-plugins-official
+/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill
+/plugin install ui-ux-pro-max@ui-ux-pro-max-skill
+/plugin marketplace add GoogleChrome/modern-web-guidance
+/plugin install modern-web-guidance@googlechrome
+/reload-plugins
+```
+
+Modern Web Guidance needs **Node 22 or newer** on the laptop, because the
+skill calls `npx modern-web-guidance` while the agent works. Check with
+`node -v`. Use the `googlechrome` marketplace as above, not the copy in the
+official Claude marketplace, because that copy lags behind. To always get
+the latest version, turn on AutoUpdate for the `googlechrome` marketplace in
+the `/plugin` menu.
+
+Modern Web Guidance telemetry is turned off by the `.mwgrc` file in the
+template (`"telemetry": false`). To turn it off for every project on the laptop:
+
+```powershell
+'{ "telemetry": false }' | Set-Content "$HOME\.mwgrc"
+```
+
+transitions.dev is no longer used in v3. Animations and transitions are
+written with built-in browser features (CSS transitions, `@starting-style`,
+View Transitions), which Modern Web Guidance already covers. If you
+installed it from v1, remove it so the agent does not get two different
+sets of advice.
+
+Playwright MCP is already in `.mcp.json` (approve it the first time you
+open `claude` in the project folder). context-mode is optional:
+
+```powershell
+claude plugin marketplace add mksglu/context-mode
+claude plugin install context-mode@context-mode
+```
+
+To use 100x instead of superpowers: follow pack v2's `INSTALL.md`,
+then replace the "Work order" section of `CLAUDE.md` with the v2 version.
+
+## B. Copy the template into the repo
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\project-name"
+```
+
+The script never overwrites existing files and only adds `.gitignore` lines
+that are missing. Merge skipped files by hand:
+
+- **`.gitlab-ci.yml` already exists (company project):** do not overwrite
+  it. Add only the parts that are allowed:
+
+  ```yaml
+  include:
+    - local: ci/security.gitlab-ci.yml          # layer 2, safe to use
+    # - local: ci/app.gitlab-ci.yml             # image build: ask DevOps
+    # - local: ci/staging-tests.gitlab-ci.yml   # attacks on staging: DevOps approval
+    # - local: ci/deploy.gitlab-ci.yml          # deploy: company repos use the DevOps pipeline
+  ```
+
+  Make sure `test` is in `stages:`.
+- **`Dockerfile` already exists:** compare it with the pack's `Dockerfile`
+  (non-root, multi-stage, pinned versions, healthcheck, `version.txt`).
+  `health-check.sh` needs `/healthz` and `/version.txt`.
+- **`CLAUDE.md` already exists:** paste the "Which advice wins when they
+  conflict", "Work order", "Project rules", and "Release and production"
+  sections.
+
+Files you may need to adjust:
+
+| File | What to adjust |
+|---|---|
+| `nginx/security-headers.conf` | `connect-src` in the CSP if the API is on another domain |
+| `Dockerfile` | `npm run build` and the `dist` folder if it is not Vite |
+| `promptfooconfig.yaml` | delete it if there is no AI feature, or fill in real test cases |
+| `security/garak-rest.json` | address and format of the AI chat endpoint |
+| `renovate.json` | schedule and `timezone` (defaults: weekday nights and weekends, Asia/Jakarta) |
+| `ci/security.gitlab-ci.yml` | `LEGACY_SCAN_PATH` if the web code is not in `src` |
+| `CLAUDE.md`, `DESIGN.md` | the example project rules (UI language, date and currency format, colors) |
+
+## C. Try it on your laptop before pushing
+
+```powershell
+npx modern-web-guidance@1.0.5 legacy-scan src --telemetry=false   # legacy web patterns, advice only
+docker build -t app:try --build-arg GIT_SHA=try .
+$env:IMAGE="app:try"; docker compose up -d
+curl.exe -I http://127.0.0.1:8080/              # security headers present
+curl.exe http://127.0.0.1:8080/version.txt      # "try"
+docker compose down
+```
+
+## D. Next
+
+Follow `GUIDE.md` from section 1 (set up the project) to 5 (release).

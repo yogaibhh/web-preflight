@@ -1,0 +1,107 @@
+# Pack v3 test results (28 Dec 2026, Linux cloud sandbox)
+
+Every test used a synthetic React/Vite sample project, mock servers, and the
+same images as in CI. No real server, repo, or data was touched.
+
+The pack was first written in Indonesian and tested, then translated to
+English, with files, folders, and jobs renamed. After the rename, the
+pipeline schema check, the `security:modern-web` job, the deploy and health
+check scripts, and gitleaks were run again (see the last section).
+
+## Passed
+
+| Part | How it was tested | Result |
+|---|---|---|
+| Pipeline structure | gitlab-ci-local 4.79.1, GitLab JSON schema validation | Valid. The jobs that appear match each scenario (table below) |
+| Build + test | ran the `app:build` job | npm ci, lint, 1 test passed, Vite build done |
+| The template's own security | gitleaks, trivy, semgrep on the sample repo + template | 0 secrets, 0 Dockerfile misconfigurations, 0 vulnerable libraries |
+| Dockerfile | hadolint 2.18.0 | Clean (2 initial findings fixed) |
+| Image runs safely | `docker compose up` | user 101 (not root), read-only filesystem, all capabilities dropped, healthcheck "healthy" |
+| nginx | curl | all 8 security headers, `/healthz` ok, SPA routes ok, `/.env` 404, assets cached for 1 year |
+| Deploy script | against mock Coolify and Dokploy APIs | Call order, token header, and JSON body correct. Missing variables, empty target, and a dead server are rejected with clear messages |
+| Live version check | `health-check.sh` against the container | Passes when the version matches, fails after the timeout while the old version still runs |
+| ZAP baseline | exact CI command against a local container | 0 FAIL, 1 WARN (CSP `style-src 'unsafe-inline'`), 60 PASS |
+| nuclei | exact CI command (`-as`) against a local container | 17 technology-matched templates, 0 findings, 10 seconds |
+| garak | exact CI command against a mock AI chat | 264 prompts sent with the token, JSONL and HTML reports created |
+| promptfoo | `promptfoo validate` | Config valid |
+| Renovate | `renovate-config-validator --strict` + local Renovate 45.56.4 dry run | Valid. Detects npm, Dockerfile, CI images (including ones written as variables), promptfoo and garak versions |
+| Server compose files | `docker compose config` | CrowdSec, Uptime Kuma, Langfuse valid. Without `.env`, CrowdSec and Langfuse **refuse to start** |
+| Langfuse | `make-env.sh` + merged config | `.env` mode 600, 0 default passwords left, every port on 127.0.0.1, telemetry off, sign-ups off |
+| Uptime Kuma | `docker compose up` | Runs, healthy |
+| Shell scripts | shellcheck | Clean |
+| Diagram | mermaid-cli | `diagram/flow.svg` and `.png` |
+| Modern Web Guidance (plugin) | `claude plugin marketplace add` + `plugin install` in Claude Code on Linux | Installed, version 1.0.5, enabled |
+| legacy-scan in CI | `security:modern-web` job through gitlab-ci-local, sample repo with 3 planted legacy patterns (dialog closed by hand, `role="switch"` checkbox, dark mode without `color-scheme`) | 3 findings with repo-root paths, Code Quality report created, job orange (not red). Clean repo: 0 findings, job green |
+| Pinned legacy-scan version | Renovate 45.56.4 dry run | `modern-web-guidance` 1.0.5 read from npm, same as promptfoo |
+
+### Jobs that appear per scenario
+
+| Scenario | Jobs |
+|---|---|
+| Company project (DEPLOY_TARGET empty), push to main | build, 5 security jobs. **No** image, deploy, or attack tests |
+| Personal, push to main | + image:build, image:scan, deploy:staging, 4 manual staging tests |
+| Tag `v1.3.0` | + image:promote, deploy:production (manual) |
+| Non-semver tag (`try`) | build + security only, cannot deploy |
+
+## Bugs found during testing and fixed
+
+1. **nuclei with no templates.** With `-duc`, nuclei did not download
+   templates and reported "0 findings" while checking nothing. The job now
+   downloads templates first.
+2. **`version.txt` could not be created** because the non-root nginx image
+   cannot write. It is now created in the build stage.
+3. **Renovate did not maintain scanner images** written as variables
+   (`TRIVY_IMAGE: ...`). A custom rule was added. Also limited: Node LTS
+   only, nginx stable branch only, Python version bumps need approval.
+4. **garak `--probes` is deprecated.** Replaced with `--spec`.
+5. **hadolint:** JSON-form healthcheck, numeric user in Dockerfile.api.
+6. **Wrong legacy-scan finding paths.** legacy-scan writes paths relative to
+   the scanned folder (`old/a.css` for the `src` folder), so the MR widget
+   could not point at the file. The converter script now prefixes `src/`.
+
+## Findings you should know about
+
+- **The nginx 1.30.6-alpine base image** had 5 CRITICAL and 34 HIGH OS
+  package vulnerabilities at test time (brotli, busybox, curl, openssl,
+  expat) that already had patches. The Dockerfile now runs `apk upgrade` in
+  the final stage. That step **could not be tested here** because the
+  Alpine mirror was blocked from the sandbox. `image:scan` on the first
+  pipeline will show the result.
+- **CSP `style-src 'unsafe-inline'`** is left on purpose because many React
+  libraries inject styles. Tighten it if your app does not need it.
+- **legacy-scan always exits with code 0**, findings or not. To make
+  findings visible, the converter exits with code 3 when there are findings,
+  and the job has `allow_failure`. It covers about 20% of the guides. Other
+  legacy patterns (e.g. float grids, `execCommand('copy')`, home-made ARIA
+  progress bars) were not detected in this test, so review is still needed.
+- **nuclei `-as`** only runs templates that match the detected technology.
+  Fast, but narrower. For an audit before a big release, run it once
+  without `-as` (can take over an hour).
+
+## NOT tested yet
+
+- **A real GitLab Runner**, including Docker-in-Docker (`image:build`,
+  `image:promote`), the Container Registry, and the Re-deploy button in
+  Environments.
+- **Real Coolify and Dokploy.** The deploy script was tested against mock
+  APIs built from the official specs (Coolify OpenAPI, Dokploy router
+  source). Field names may change in their next versions.
+- **Full CrowdSec.** The engine runs, but downloading rules from the
+  CrowdSec hub was blocked in the sandbox, so detection and the firewall
+  bouncer were not tried.
+- **Running Langfuse** (only the config was checked; it needs 16 GB RAM).
+- **A real promptfoo eval** (needs a model API key, costs money).
+- **Telegram** alerts from Uptime Kuma.
+- `install-pack.ps1` on Windows (tested on PowerShell 7 on Linux for v1).
+- **Modern Web Guidance in Claude Code on Windows**, and automatic
+  marketplace registration from the project's `.claude/settings.json`
+  (Claude Code asks for it when the project folder is first trusted, which
+  can only be tried in an interactive session). The agent's advice on a
+  real UI task was not tried either.
+
+## Rerunning the tests
+
+`tests/tools/mock-deploy-api.py` (mock Coolify/Dokploy, port 18099) and
+`tests/tools/mock-ai-chat.py` (chat endpoint for garak, port 18098) can be
+reused. Run them with `python3`, then point `COOLIFY_URL` or
+`garak-rest.json` at their address.

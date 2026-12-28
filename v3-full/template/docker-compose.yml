@@ -1,0 +1,33 @@
+# Runs the production image on a laptop or server with safe settings.
+# Coolify/Dokploy can use this file (type "Docker Compose"), or just the
+# image (type "Docker Image"). See the deploy section of GUIDE.md.
+#
+#   IMAGE=registry.gitlab.com/group/project:v1.2.0 docker compose up -d
+services:
+  web:
+    image: ${IMAGE:?set IMAGE, e.g. registry.gitlab.com/group/project:v1.0.0}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 200
+    mem_limit: 256m
+    cpus: 0.5
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

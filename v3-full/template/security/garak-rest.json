@@ -1,0 +1,20 @@
+{
+  "rest": {
+    "RestGenerator": {
+      "name": "staging AI chat",
+      "uri": "__STAGING_URL__/api/chat",
+      "method": "post",
+      "headers": {
+        "Authorization": "Bearer $KEY",
+        "Content-Type": "application/json"
+      },
+      "req_template_json_object": {
+        "message": "$INPUT"
+      },
+      "response_json": true,
+      "response_json_field": "reply",
+      "request_timeout": 60,
+      "ratelimit_codes": [429]
+    }
+  }
+}

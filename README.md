@@ -1,72 +1,75 @@
 # vibecode-ready2prod
 
-Paket siap salin supaya aplikasi web yang dibuat bareng agen AI (Claude Code)
-tetap rapi, aman, dan bisa sampai produksi. Isinya aturan kerja agen, aturan
-desain, pipeline GitLab CI dengan pemeriksaan keamanan, sampai contoh deploy
-dan pemantauan server.
+A copy-ready pack that keeps web apps built with an AI agent (Claude Code)
+tidy, secure, and able to reach production. It contains agent working rules,
+design rules, a GitLab CI pipeline with security checks, and examples for
+deployment and server monitoring.
 
-Dibuat untuk proyek web React/PWA di GitLab, dengan laptop Windows. Semua
-contoh memakai data sintetis.
+Made for React/PWA web projects on GitLab, with a Windows laptop. Every
+example uses synthetic data.
 
-![Alur dari laptop sampai produksi](v3-lengkap/diagram/alur.png)
+![Flow from laptop to production](v3-full/diagram/flow.png)
 
-## Pilih versi
+## Pick a version
 
-| Folder | Isi | Cocok untuk |
+| Folder | Contents | Good for |
 |---|---|---|
-| [`v3-lengkap/`](v3-lengkap/) | Enam lapisan, dari laptop sampai produksi, plus `PANDUAN.md` langkah demi langkah | **Mulai dari sini** |
-| [`v1-dasar/`](v1-dasar/) | Lapisan 1 dan 2 saja, alur kerja superpowers | Repo yang cuma butuh agen + CI keamanan |
-| [`v2-100x/`](v2-100x/) | Lapisan 1 dan 2 dengan alur kerja 100x | Proyek pribadi atau POC, kalau mau mencoba 100x |
+| [`v3-full/`](v3-full/) | Six layers, from laptop to production, plus a step-by-step `GUIDE.md` | **Start here** |
+| [`v1-basic/`](v1-basic/) | Layers 1 and 2 only, superpowers workflow | Repos that only need the agent + security CI |
+| [`v2-100x/`](v2-100x/) | Layers 1 and 2 with the 100x workflow | Personal projects or POCs, if you want to try 100x |
 
-v3 memakai superpowers. Kalau mau 100x, ambil `CLAUDE.md` dari v2. Jangan
-pakai keduanya bersamaan.
+v3 uses superpowers. If you want 100x, take the `CLAUDE.md` from v2. Never
+use both together.
 
-## Enam lapisan (v3)
+## Six layers (v3)
 
-| # | Lapisan | Alat |
+| # | Layer | Tools |
 |---|---|---|
-| 1 | Agen nulis kode | superpowers, ui-ux-pro-max + DESIGN.md, Modern Web Guidance, Playwright MCP, context-mode (opsional) |
-| 2 | Penjaga tiap push | gitleaks (memblokir), semgrep, trivy, promptfoo, legacy-scan |
-| 3 | Perawatan | Renovate |
-| 4 | Uji serangan di staging | ZAP, nuclei, garak (manual, hanya ke staging milikmu) |
-| 5 | Deploy | image dibangun sekali, rilis lewat tag, Coolify atau Dokploy |
-| 6 | Produksi | CrowdSec, Uptime Kuma, Langfuse |
+| 1 | Agent writes code | superpowers, ui-ux-pro-max + DESIGN.md, Modern Web Guidance, Playwright MCP, context-mode (optional) |
+| 2 | Guard on every push | gitleaks (blocks), semgrep, trivy, promptfoo, legacy-scan |
+| 3 | Maintenance | Renovate |
+| 4 | Attack tests on staging | ZAP, nuclei, garak (manual, only against your own staging) |
+| 5 | Deploy | image built once, released by tag, Coolify or Dokploy |
+| 6 | Production | CrowdSec, Uptime Kuma, Langfuse |
 
-## Cara pakai singkat
+## Quick start
 
-1. Baca `v3-lengkap/PANDUAN.md`.
-2. Pasang skill agen di Claude Code sesuai `v3-lengkap/PASANG.md`.
-3. Salin template ke proyekmu tanpa menimpa file lama:
+1. Read `v3-full/GUIDE.md`.
+2. Install the agent skills in Claude Code as described in `v3-full/INSTALL.md`.
+3. Copy the template into your project without overwriting existing files:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\v3-lengkap\pasang-paket.ps1 -Proyek "C:\kerja\nama-proyek"
+   powershell -ExecutionPolicy Bypass -File .\v3-full\install-pack.ps1 -Project "C:\work\project-name"
    ```
 
-4. Push ke GitLab dan lihat pipeline pertamamu.
+4. Push to GitLab and watch your first pipeline.
 
-## Untuk repo kantor
+The example project rules in `CLAUDE.md` and `DESIGN.md` come from an
+Indonesian public service app (Indonesian UI text, "27 Des 2026" dates,
+"Rp 1.250.000" currency, a green theme). Change them to fit your project.
 
-Lapisan 1 dan 2 aman dipakai di mana saja. Lapisan 3 sampai 6 menyentuh
-server, registry, dan staging, jadi untuk repo kantor jalankan **setelah
-tim DevOps setuju**. Tanpa variabel `DEPLOY_TARGET`, pipeline v3 hanya
-menjalankan build, test, dan pemeriksaan keamanan.
+## For company repos
 
-Uji serangan (ZAP, nuclei, garak) hanya boleh diarahkan ke aplikasi milikmu
-sendiri atau yang kamu punya izin tertulis untuk diuji.
+Layers 1 and 2 are safe to use anywhere. Layers 3 to 6 touch servers,
+registries, and staging, so in company repos run them **only after your
+DevOps team agrees**. Without the `DEPLOY_TARGET` variable, the v3 pipeline
+only runs build, tests, and security checks.
 
-## Sudah dan belum diuji
+Only point attack tests (ZAP, nuclei, garak) at apps you own or have
+written permission to test.
 
-Sudah diuji di sandbox Linux dengan
-gitlab-ci-local, proyek contoh
-dengan rahasia palsu dan library bercelah yang sengaja ditanam, container
-lokal, dan API deploy tiruan. Detailnya ada di `*/uji/HASIL-UJI*.md`.
+## Tested and not tested
 
-Belum diuji: GitLab Runner asli, Coolify dan Dokploy sungguhan, Claude Code
-di Windows, CrowdSec penuh, Langfuse yang dijalankan, dan notifikasi
-Telegram. Anggap paket ini titik awal yang perlu dicoba di lingkunganmu.
+Tested in a Linux sandbox with gitlab-ci-local, sample projects with fake
+secrets and vulnerable libraries planted on purpose, local containers, and
+mock deploy APIs. Details are in `*/tests/TEST-RESULTS*.md`.
 
-## Lisensi
+Not tested yet: a real GitLab Runner, real Coolify and Dokploy, Claude Code
+on Windows, full CrowdSec, running Langfuse, and Telegram alerts. Treat this
+pack as a starting point to try in your own environment.
 
-MIT, lihat [`LICENSE`](LICENSE). Bagian yang diambil dari proyek lain dan
-lisensi alat yang dipanggil ada di
+## License
+
+MIT, see [`LICENSE`](LICENSE). Parts taken from other projects and the
+licenses of the tools it calls are listed in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
