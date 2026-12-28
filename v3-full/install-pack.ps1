@@ -60,7 +60,15 @@ $gi = Join-Path $Project ".gitignore"
 $existing = @(); if (Test-Path $gi) { $existing = Get-Content $gi }
 $new = Get-Content (Join-Path $template ".gitignore.additions") |
   Where-Object { $_ -and -not $_.StartsWith("#") -and ($existing -notcontains $_) }
-if ($new) { Add-Content $gi $new }
+if ($new) {
+  # No newline at the end of the file: add one first. Otherwise the first new line
+  # (.env) sticks to the old last line and .env is NOT ignored.
+  if (Test-Path $gi) {
+    $raw = Get-Content $gi -Raw
+    if ($raw -and -not $raw.EndsWith("`n")) { Add-Content $gi "" }
+  }
+  Add-Content $gi $new
+}
 
 Write-Host "Agents: $($chosen -join ', ')" -ForegroundColor Cyan
 Write-Host "Copied:" -ForegroundColor Green

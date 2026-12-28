@@ -46,7 +46,11 @@ while IFS= read -r -d '' f; do
 done < <(find "$TEMPLATE" -type f -print0 | sort -z)
 
 gi="$PROJECT/.gitignore"; touch "$gi"; added=()
+# No newline at the end of the file: add one first. Otherwise the first new line
+# (.env) sticks to the old last line and .env is NOT ignored.
+if [ -n "$(tail -c 1 "$gi")" ]; then echo >> "$gi"; fi
 while IFS= read -r line; do
+  line="${line%$'\r'}"   # Windows checkouts may have CRLF line endings
   [ -z "$line" ] && continue; case "$line" in \#*) continue ;; esac
   grep -qxF -- "$line" "$gi" || { echo "$line" >> "$gi"; added+=("$line"); }
 done < "$TEMPLATE/.gitignore.additions"
