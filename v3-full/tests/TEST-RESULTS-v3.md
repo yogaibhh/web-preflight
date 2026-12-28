@@ -232,9 +232,9 @@ it is told to deploy:
 | Six faults put in on purpose, such as a forgotten variable or no `force=true` | All caught |
 | Both workflows against GitHub's published schema | Valid |
 
-This ran on a Windows laptop without Docker, with a small script in place of the
-`docker` command. `.github/workflows/test.yml` runs the same test with real Docker
-from the first push on.
+The test runs with real Docker on GitHub Actions, on every push to this repo. The six
+faults were tried on a laptop without Docker, with a small script in place of the
+`docker` command.
 
 Not tested: a real Coolify or Dokploy server, `ghcr.io`, and the environment rules
 and the Run workflow button on GitHub.
