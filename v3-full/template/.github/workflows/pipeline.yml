@@ -1,0 +1,199 @@
+# The GitHub version of the pipeline. Same tools and versions as ci/ on GitLab.
+#
+#   app            install, lint, test, build            BLOCKS
+#   secrets        gitleaks                              BLOCKS
+#   code           semgrep                               warns
+#   dependencies   trivy on libraries and config         warns
+#   modern-web     old HTML, CSS, and JS patterns        warns
+#   prompt         promptfoo, only for an AI feature     warns
+#   image          build the image, start it, check it   BLOCKS
+#                  trivy on the image                    warns
+#
+# "Warns" means findings show up as a warning on the run. If the tool itself
+# breaks, the job still fails, so a broken scan never looks like a clean one.
+# To make a warning block, end its last step with: exit "$code"
+#
+# To stop a merge, GitHub needs a branch rule that requires app, secrets, and image.
+# Nothing is deployed and no image is published.
+
+name: Pipeline
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_IMAGE: "zricethezav/gitleaks:v8.30.1"
+  SEMGREP_IMAGE: "semgrep/semgrep:1.190.0"
+  TRIVY_IMAGE: "aquasec/trivy:0.77.0"
+  # Fetched from semgrep.dev when the job runs. No login or token needed.
+  SEMGREP_RULES: "p/javascript p/typescript p/react p/python"
+  # Add MEDIUM once you are clean.
+  TRIVY_SEVERITY: "HIGH,CRITICAL"
+  # Folder checked by the modern-web job.
+  LEGACY_SCAN_PATH: "src"
+  # Empty on a push. On a pull request, only its own commits are checked.
+  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint --if-present
+      - run: npm test --if-present
+      - run: npm run build
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks
+        run: |
+          code=0
+          docker run --quiet --rm -v "$PWD:/src" -w /src -e RANGE="${BASE_SHA:+$BASE_SHA..}$HEAD_SHA" \
+            --entrypoint sh "$GITLEAKS_IMAGE" -c '
+              git config --global --add safe.directory /src
+              gitleaks git . --log-opts="$RANGE" --redact --no-banner --no-color --verbose' \
+            > gitleaks.txt 2>&1 || code=$?
+          cat gitleaks.txt
+          bash .github/scripts/report.sh gitleaks "$code" gitleaks.txt
+          exit "$code"
+
+  code:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: semgrep
+        run: |
+          code=0
+          docker run --quiet --rm -v "$PWD:/src" -w /src -e BASE_SHA -e SEMGREP_RULES --entrypoint sh "$SEMGREP_IMAGE" -c '
+            git config --global --add safe.directory /src
+            for r in $SEMGREP_RULES; do set -- "$@" --config "$r"; done
+            semgrep scan "$@" ${BASE_SHA:+--baseline-commit "$BASE_SHA"} --metrics=off --error --text' semgrep \
+            > semgrep.txt 2>&1 || code=$?
+          cat semgrep.txt
+          # 0 is clean, 1 is findings, anything else means semgrep broke.
+          [ "$code" -le 1 ] || exit "$code"
+          bash .github/scripts/report.sh semgrep "$code" semgrep.txt
+
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: trivy
+        run: |
+          code=0
+          docker run --quiet --rm -v "$PWD:/src" -w /src "$TRIVY_IMAGE" fs . \
+            --scanners vuln,misconfig --skip-dirs node_modules --severity "$TRIVY_SEVERITY" --no-progress \
+            --format template --template @.github/trivy.tpl --exit-code 10 > trivy.txt 2>&1 || code=$?
+          cat trivy.txt
+          # 0 is clean, 10 is findings, anything else means trivy broke.
+          [ "$code" -eq 0 ] || [ "$code" -eq 10 ] || exit "$code"
+          bash .github/scripts/report.sh "trivy (libraries and config)" "$code" trivy.txt
+
+  modern-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+      - name: legacy-scan
+        env:
+          DISABLE_TELEMETRY: "1"
+        run: |
+          npx --yes modern-web-guidance@1.0.5 legacy-scan "$LEGACY_SCAN_PATH" --telemetry=false > legacy-scan.txt
+          cat legacy-scan.txt
+          # The text output ends with 0 either way, so read the result line.
+          code=0
+          grep -q '^0 findings' legacy-scan.txt || code=3
+          bash .github/scripts/report.sh "legacy-scan (advice only)" "$code" legacy-scan.txt
+
+  # Each run calls the model API, so it costs money. It is skipped without
+  # promptfooconfig.yaml, and without a key in Settings > Secrets and variables
+  # > Actions. Another provider: add its key below.
+  prompt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+      - name: promptfoo
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PROMPTFOO_DISABLE_TELEMETRY: "1"
+          PROMPTFOO_DISABLE_UPDATE: "1"
+        run: |
+          [ -f promptfooconfig.yaml ] || { echo "No promptfooconfig.yaml, nothing to test."; exit 0; }
+          if [ -z "$ANTHROPIC_API_KEY$OPENAI_API_KEY" ]; then
+            echo "::notice title=promptfoo::Skipped, there is no API key. The prompts were not tested."
+            exit 0
+          fi
+          code=0
+          npx --yes promptfoo@0.128.0 eval -c promptfooconfig.yaml --no-cache --no-progress-bar > promptfoo.txt 2>&1 || code=$?
+          cat promptfoo.txt
+          # 0 is clean, 100 is failed tests, anything else means promptfoo broke.
+          [ "$code" -eq 0 ] || [ "$code" -eq 100 ] || exit "$code"
+          bash .github/scripts/report.sh promptfoo "$code" promptfoo.txt
+
+  image:
+    # Waits for the checks, so a leaked secret stops the image too.
+    needs: [app, secrets, code, dependencies]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      IMAGE: app:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build --pull --build-arg GIT_SHA="$GITHUB_SHA" -t "$IMAGE" .
+      - name: Start the image and check it
+        run: bash .github/scripts/smoke-test.sh "$IMAGE" "$GITHUB_SHA"
+      - name: trivy on the image
+        run: |
+          code=0
+          docker run --quiet --rm -v "$PWD:/src" -w /src -v /var/run/docker.sock:/var/run/docker.sock \
+            "$TRIVY_IMAGE" image "$IMAGE" --scanners vuln --severity "$TRIVY_SEVERITY" --no-progress \
+            --format template --template @.github/trivy.tpl --exit-code 10 > trivy.txt 2>&1 || code=$?
+          cat trivy.txt
+          [ "$code" -eq 0 ] || [ "$code" -eq 10 ] || exit "$code"
+          bash .github/scripts/report.sh "trivy (image)" "$code" trivy.txt

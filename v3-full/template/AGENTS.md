@@ -35,7 +35,8 @@ Android Chrome versions your users commonly have.
    colors, fonts, spacing, and components. Use ui-ux-pro-max for UX rules
    (accessibility, forms, empty states, errors), but when ui-ux-pro-max
    conflicts with `DESIGN.md`, `DESIGN.md` wins.
-   Do not invent a new palette or style unless asked.
+   If it still says `status: starter`, fill it in with the owner first.
+   After that, do not invent a new palette or style unless asked.
    For each component or UI pattern (modal, tooltip, table, form, dark mode,
    transition animation), look it up in Modern Web Guidance first (`search`,
    then `retrieve`) before writing code or adding a library. Animations and
@@ -59,29 +60,33 @@ Android Chrome versions your users commonly have.
 
 Never say "done" or "it works" if step 4 was skipped.
 
-## Project rules (example, adapt to your project)
+## Project rules
 
-These rules come from an Indonesian public service app. Change the language,
-formats, and data rules to fit your project.
+**Fill in the TODO lines before the first feature.** Agent: if one still says
+TODO, ask the owner. Do not guess, and do not take over values from an example.
 
-- UI language: Indonesian, short and plain (change for your project).
-- Date format: "27 Des 2026". Currency format: "Rp 1.250.000" (change for
-  your project).
+- What the app does, and for whom: TODO
+- UI language and tone: TODO
+- Date, time, number, and currency format: TODO
+- Used mostly on: TODO (phone, laptop, or both)
+- Data that must never leave the app or show up in logs: TODO
+
+These hold for every project:
+
 - Never show raw codes (IDs, enums, status_code) to users; use human labels.
-- Mobile-first. The app is a PWA and is mostly opened on phones.
 - Never write secrets (passwords, tokens, API keys, connection strings) in
   code, tests, examples, or commits. Use environment variables and a `.env`
   that is not committed. Example values in `.env.example` must be fake and
   obviously fake (`replace-with-real-token`).
-- Sample and seed data must be synthetic. Never use real citizen, customer,
-  or production data.
+- Sample and seed data must be synthetic. Never use real customer or
+  production data.
 - Never change the security part of the CI config (gitleaks, semgrep, trivy,
   legacy-scan) to make the pipeline green. If there is a finding, fix the
   code or ask before adding an exception.
 - Do not add a new library without stating why in the plan. First check in
   Modern Web Guidance whether the browser already has the feature built in.
 - Run `legacy-scan` only when the owner asks for a general code
-  modernization. Findings from the `security:modern-web` job in an MR are
+  modernization. Findings from the legacy-scan job in the pipeline are
   advice: check each finding's Keep/Drop criteria first, do not change them
   all automatically.
 - Do not delete `.mwgrc`. It turns off Modern Web Guidance telemetry.
@@ -97,21 +102,23 @@ installed, limit output yourself (`| tail -50`, filter errors only).
 - The release flow is in `GUIDE.md`. The agent does not create release tags,
   does not deploy, and does not press manual jobs in the pipeline. That is
   the owner's job.
-- Do not change `ci/`, `Dockerfile`, `nginx/`, or `renovate.json` unless
-  asked. If they need changes, explain why in the plan.
+- Do not change `ci/`, `.github/`, `Dockerfile`, `nginx/`, or `renovate.json`
+  unless asked. If they need changes, explain why in the plan.
 - `VITE_*` variables end up in browser JavaScript and are publicly readable.
   Never put secrets there, and nothing that differs between staging and
   production: both run the same image.
-- The API address comes from `/config.js`, which each environment fills in with
+- If the app calls an API: its address comes from `/config.js`, which each environment fills in with
   its own `API_URL`. `index.html` loads `<script src="/config.js"></script>`
   before the app bundle, and code reads
   `window.__APP_CONFIG__?.apiUrl || import.meta.env.VITE_API_URL || ""`
   (`VITE_API_URL` is for local development only). Never hardcode an API address.
+- If it uses a service worker: register it from a file, not inline. The CSP
+  blocks inline scripts.
 - New features must still pass `/healthz` and must not break the CSP in
   `nginx/security-headers.conf`. The `API_URL` domain is allowed automatically.
   If you need another domain, add it to `connect-src` and mention it in the report.
-- For AI features: add test cases to `promptfooconfig.yaml` (including one
-  prompt injection attempt) before saying it is done.
+- If the app has an AI feature: add test cases to `promptfooconfig.yaml`
+  (including one prompt injection attempt) before saying it is done.
 
 ## Alternative workflow
 

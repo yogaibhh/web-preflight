@@ -1,0 +1,59 @@
+# Tests the pack itself: both installers, and the GitHub pipeline that v3 ships.
+name: Test the pack
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installers:
+    name: Installer (${{ matrix.runner }}, ${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, runner: sh }
+          - { os: ubuntu-24.04, runner: pwsh }
+          - { os: windows-2025, runner: powershell }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash tests/test-installers.sh ${{ matrix.runner }}
+        shell: bash
+      - name: The installers are the same in every version
+        shell: bash
+        run: |
+          for v in v1-basic v2-100x; do
+            cmp "$v/install-pack.sh" v3-full/install-pack.sh
+            cmp "$v/install-pack.ps1" v3-full/install-pack.ps1
+          done
+
+  pipeline:
+    name: Pipeline on a new Vite app (${{ matrix.jobs }})
+    strategy:
+      fail-fast: false
+      matrix:
+        jobs:
+          - app image
+          - secrets code
+          - dependencies modern-web prompt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+      - run: bash tests/test-pipeline.sh ${{ matrix.jobs }}

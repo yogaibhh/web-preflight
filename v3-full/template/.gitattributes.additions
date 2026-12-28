@@ -1,0 +1,7 @@
+# Add these lines to the project's .gitattributes
+# These files run on Linux. With Windows line endings, a shell script stops at its first command.
+*.sh text eol=lf
+Dockerfile* text eol=lf
+/ci/** text eol=lf
+/nginx/** text eol=lf
+/.github/** text eol=lf

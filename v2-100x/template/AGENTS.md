@@ -28,27 +28,36 @@ will clash.
 - `/100x-mockup` is not a cheap mode (can be about 6x the tokens of a normal
   agent). Use it only for a first look that was asked for.
 
-## Project rules (example, adapt to your project)
+## Project rules
+
+**Fill in the TODO lines before the first feature.** Agent: if one still says
+TODO, ask the owner. Do not guess, and do not take over values from an example.
+
+- What the app does, and for whom: TODO
+- UI language and tone: TODO
+- Date, time, number, and currency format: TODO
+- Used mostly on: TODO (phone, laptop, or both)
+- Data that must never leave the app or show up in logs: TODO
+
+These hold for every project:
 
 - **Design.** Before writing UI, read `DESIGN.md`. It is the only source of
   colors, fonts, spacing, and components. ui-ux-pro-max advice that
-  conflicts with `DESIGN.md` loses. Do not invent a new palette or style
-  unless asked.
+  conflicts with `DESIGN.md` loses. If it still
+  says `status: starter`, fill it in with the owner first. After that, do not
+  invent a new palette or style unless asked.
 - **Screen checks.** For every UI change, run `100x shots` against the dev
   server with the standard matrix (phone 360 and 390, tablet, desktop).
   "Broken" results must be zero before reporting done. "Weak" results
   (buttons under 44px, text under 12px) get fixed unless the report states
   a reason.
-- **Language.** UI language: Indonesian, short and plain. Dates "27 Des
-  2026", currency "Rp 1.250.000" (change these for your project). Never show
-  raw codes (IDs, enums, status_code) to users.
-- **Mobile-first.** The app is a PWA and is mostly opened on phones. Desktop
-  gets its own layout (sidebar + grid), not a stretched phone layout.
+- **Labels.** Never show raw codes (IDs, enums, status_code) to users.
+- **Desktop** gets its own layout, not a stretched phone layout.
 - **Secrets.** Never write passwords, tokens, API keys, or connection strings
   in code, tests, examples, `.100x/` reports, or commits. Use a `.env` that
   is not committed. Examples in `.env.example` must be obviously fake.
-- **Data.** Sample and seed data must be synthetic. Never use real citizen,
-  customer, or production data, including when 100x creates test data or
+- **Data.** Sample and seed data must be synthetic. Never use real customer
+  or production data, including when 100x creates test data or
   screenshots.
 - **Deploy.** Do not deploy anything, including previews, unless the owner
   asks in their message. Company deploys go through the DevOps pipeline, not

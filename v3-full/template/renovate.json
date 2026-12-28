@@ -58,7 +58,8 @@
     {
       "description": "CI images (scanners) grouped to avoid a flood of MRs",
       "matchManagers": [
-        "gitlabci"
+        "gitlabci",
+        "github-actions"
       ],
       "groupName": "image CI"
     },
@@ -110,7 +111,8 @@
       "description": "Images written as variables in CI files (e.g. TRIVY_IMAGE: \"aquasec/trivy:0.77.0\")",
       "managerFilePatterns": [
         "/(^|/)\\.gitlab-ci\\.yml$/",
-        "/^ci/.+\\.gitlab-ci\\.yml$/"
+        "/^ci/.+\\.gitlab-ci\\.yml$/",
+        "/^\\.github/workflows/.+\\.ya?ml$/"
       ],
       "matchStrings": [
         "[A-Z_]+_IMAGE: \"(?<depName>[a-z0-9./_-]+):(?<currentValue>[^\"@\\s]+)\""
@@ -121,7 +123,8 @@
       "customType": "regex",
       "description": "promptfoo, modern-web-guidance, and garak versions written in CI files",
       "managerFilePatterns": [
-        "/^ci/.+\\.gitlab-ci\\.yml$/"
+        "/^ci/.+\\.gitlab-ci\\.yml$/",
+        "/^\\.github/workflows/.+\\.ya?ml$/"
       ],
       "matchStrings": [
         "npx --yes (?<depName>promptfoo|modern-web-guidance)@(?<currentValue>[0-9.]+)",

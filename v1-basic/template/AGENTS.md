@@ -20,7 +20,8 @@ the rules below still apply.
    colors, fonts, spacing, and components. Use ui-ux-pro-max for UX rules
    (accessibility, forms, empty states, errors), but when ui-ux-pro-max
    conflicts with `DESIGN.md`, `DESIGN.md` wins.
-   Do not invent a new palette or style unless asked.
+   If it still says `status: starter`, fill it in with the owner first.
+   After that, do not invent a new palette or style unless asked.
 3. **Code.** Tests first (test-driven-development from superpowers, or by hand), then code.
    Small commits with clear messages.
 4. **Check it yourself in the browser.** Run the app (`npm run dev`), then use
@@ -39,22 +40,26 @@ the rules below still apply.
 
 Never say "done" or "it works" if step 4 was skipped.
 
-## Project rules (example, adapt to your project)
+## Project rules
 
-These rules come from an Indonesian public service app. Change the language,
-formats, and data rules to fit your project.
+**Fill in the TODO lines before the first feature.** Agent: if one still says
+TODO, ask the owner. Do not guess, and do not take over values from an example.
 
-- UI language: Indonesian, short and plain (change for your project).
-- Date format: "27 Des 2026". Currency format: "Rp 1.250.000" (change for
-  your project).
+- What the app does, and for whom: TODO
+- UI language and tone: TODO
+- Date, time, number, and currency format: TODO
+- Used mostly on: TODO (phone, laptop, or both)
+- Data that must never leave the app or show up in logs: TODO
+
+These hold for every project:
+
 - Never show raw codes (IDs, enums, status_code) to users; use human labels.
-- Mobile-first. The app is a PWA and is mostly opened on phones.
 - Never write secrets (passwords, tokens, API keys, connection strings) in
   code, tests, examples, or commits. Use environment variables and a `.env`
   that is not committed. Example values in `.env.example` must be fake and
   obviously fake (`replace-with-real-token`).
-- Sample and seed data must be synthetic. Never use real citizen, customer,
-  or production data.
+- Sample and seed data must be synthetic. Never use real customer or
+  production data.
 - Never change the security part of `.gitlab-ci.yml` (gitleaks, semgrep,
   trivy) to make the pipeline green. If there is a finding, fix the code or
   ask before adding an exception.
