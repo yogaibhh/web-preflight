@@ -1,0 +1,23 @@
+# =====================================================================
+# Lapisan 3: Renovate. Ini untuk PROYEK TERPISAH (misal grup/renovate-runner),
+# bukan di repo aplikasi. Satu runner bisa merawat banyak repo.
+#
+# Siapkan di proyek runner ini (Settings > CI/CD > Variables, Masked+Protected):
+#   RENOVATE_TOKEN             Project/Group Access Token, scope: api,
+#                              read_user, write_repository. Role Developer.
+#   RENOVATE_GITHUB_COM_TOKEN  token GitHub tanpa scope (hanya untuk baca
+#                              changelog, menghindari batas rate)
+#   RENOVATE_EXTRA_FLAGS       daftar repo, dipisah spasi:
+#                              "grup/aplikasi-satu grup/aplikasi-dua"
+# Lalu Build > Pipeline schedules: misal "0 * * * *" (tiap jam).
+# =====================================================================
+
+include:
+  - remote: https://gitlab.com/renovate-bot/renovate-runner/-/raw/v27.0.0/templates/renovate.gitlab-ci.yml
+
+variables:
+  # Versi Renovate dikunci. Naikkan lewat MR Renovate di repo ini sendiri.
+  CI_RENOVATE_IMAGE: ghcr.io/renovatebot/renovate:45.56.4
+  # Repo baru tanpa renovate.json tidak disentuh.
+  RENOVATE_ONBOARDING: "false"
+  RENOVATE_REQUIRE_CONFIG: "required"

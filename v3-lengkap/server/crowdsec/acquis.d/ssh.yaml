@@ -1,0 +1,5 @@
+# Percobaan login SSH dari log host. Ubuntu/Debian menulis ke auth.log.
+filenames:
+  - /var/log/host/auth.log
+labels:
+  type: syslog

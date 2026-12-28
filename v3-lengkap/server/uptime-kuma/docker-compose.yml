@@ -1,0 +1,33 @@
+# Lapisan 6: Uptime Kuma, pantau aplikasi hidup/mati + notifikasi Telegram.
+#   docker compose up -d     lalu buka lewat domain yang dipasang di proxy
+#
+# Taruh di server TERPISAH dari aplikasi yang dipantau kalau bisa. Kalau
+# servernya sama dan server mati, pemantaunya ikut mati dan kamu tidak dapat
+# notifikasi apa pun.
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.13
+    container_name: uptime-kuma
+    restart: unless-stopped
+    volumes:
+      - uptime-kuma-data:/app/data
+    ports:
+      # Hanya localhost. Akses publik lewat reverse proxy (Traefik di
+      # Coolify/Dokploy) dengan HTTPS, jangan buka port 3001 ke internet.
+      - "127.0.0.1:3001:3001"
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "extra/healthcheck"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  uptime-kuma-data:

@@ -1,0 +1,10 @@
+# Log akses Traefik dari container proxy Coolify atau Dokploy.
+# Nama container: Coolify = coolify-proxy, Dokploy = dokploy-traefik.
+# Cek dengan: docker ps --format '{{.Names}}'
+# Access log Traefik harus aktif. Lihat PASANG-BOUNCER.md langkah 2.
+source: docker
+container_name:
+  - coolify-proxy
+  - dokploy-traefik
+labels:
+  type: traefik

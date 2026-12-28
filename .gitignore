@@ -1,0 +1,4 @@
+node_modules/
+.gitlab-ci-local/
+*.zip
+.env

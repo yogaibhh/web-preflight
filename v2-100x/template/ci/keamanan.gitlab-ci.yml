@@ -1,0 +1,225 @@
+# =====================================================================
+# Lapisan 2: penjaga keamanan tiap push (gitleaks, semgrep, trivy)
+#
+# Cara pakai: tambahkan ini di .gitlab-ci.yml proyek kamu
+#
+#   include:
+#     - local: ci/keamanan.gitlab-ci.yml
+#
+# Job jalan di stage "test" (stage bawaan GitLab). Kalau proyekmu menulis
+# daftar `stages:` sendiri, pastikan "test" ada di daftar itu.
+#
+# Kapan jalan:
+#   - merge request         -> scan perubahan di MR saja (cepat, fokus)
+#   - push ke branch utama  -> scan penuh (gitleaks: seluruh riwayat git)
+#   - tag                   -> scan penuh
+#   - push ke branch lain tanpa MR terbuka -> scan commit yang baru di-push
+#
+# Gagal atau peringatan:
+#   - gitleaks GAGAL kalau ketemu rahasia. Stage setelahnya (misal deploy)
+#     tidak jalan. Rahasia yang sudah masuk git harus dianggap bocor:
+#     cabut/ganti dulu, baru bersihkan.
+#   - semgrep dan trivy cuma PERINGATAN (job oranye) di awal, supaya tim
+#     sempat merapikan temuan lama. Setelah bersih, ubah
+#     `allow_failure: true` jadi `false` supaya ikut memblokir.
+#
+# Versi image dikunci supaya hasil stabil. Naikkan versinya sesekali.
+# =====================================================================
+
+variables:
+  GITLEAKS_IMAGE: "zricethezav/gitleaks:v8.30.1"
+  SEMGREP_IMAGE: "semgrep/semgrep:1.190.0"
+  TRIVY_IMAGE: "aquasec/trivy:0.77.0"
+  # Ruleset semgrep. Diambil dari semgrep.dev saat job jalan, jadi runner
+  # butuh akses internet ke semgrep.dev. Tidak perlu login atau token.
+  SEMGREP_RULES: "p/javascript p/typescript p/react p/python"
+  # Opsi tambahan semgrep. Contoh buang aturan yang tidak relevan:
+  # "--exclude-rule typescript.react.portability.i18next.jsx-not-internationalized"
+  SEMGREP_EXTRA_ARGS: ""
+  # Tingkat temuan trivy yang dihitung. Tambah MEDIUM kalau sudah bersih.
+  TRIVY_SEVERITY: "HIGH,CRITICAL"
+
+.aturan-keamanan:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    # Branch lain: jalan hanya kalau belum ada MR terbuka, supaya tidak dobel.
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+# ---------------------------------------------------------------------
+# Rahasia yang ke-commit (token, password, API key). MEMBLOKIR.
+# ---------------------------------------------------------------------
+keamanan:rahasia:
+  extends: .aturan-keamanan
+  image:
+    name: $GITLEAKS_IMAGE
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: "0" # butuh riwayat penuh
+  script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - |
+      NOL="0000000000000000000000000000000000000000"
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        RENTANG="$CI_MERGE_REQUEST_DIFF_BASE_SHA..$CI_COMMIT_SHA"
+        echo "MR: scan commit $RENTANG"
+      elif [ -n "$CI_COMMIT_TAG" ] || [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
+        RENTANG="$CI_COMMIT_SHA"
+        echo "Branch utama/tag: scan seluruh riwayat sampai $CI_COMMIT_SHA"
+      elif [ -n "$CI_COMMIT_BEFORE_SHA" ] && [ "$CI_COMMIT_BEFORE_SHA" != "$NOL" ] \
+           && git cat-file -e "$CI_COMMIT_BEFORE_SHA^{commit}" 2>/dev/null; then
+        RENTANG="$CI_COMMIT_BEFORE_SHA..$CI_COMMIT_SHA"
+        echo "Push: scan commit baru $RENTANG"
+      else
+        RENTANG="$CI_COMMIT_SHA"
+        echo "Branch baru: scan seluruh riwayat branch"
+      fi
+      gitleaks git . \
+        --log-opts="$RENTANG" \
+        --redact \
+        --no-banner \
+        --verbose \
+        --report-format junit \
+        --report-path gl-gitleaks-junit.xml
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - gl-gitleaks-junit.xml
+    reports:
+      junit: gl-gitleaks-junit.xml
+  allow_failure: false
+
+# ---------------------------------------------------------------------
+# Pola kode rawan (XSS, SQL injection, eval, command injection). PERINGATAN.
+# ---------------------------------------------------------------------
+keamanan:kode:
+  extends: .aturan-keamanan
+  image: $SEMGREP_IMAGE
+  variables:
+    GIT_DEPTH: "0" # butuh riwayat untuk mode MR (baseline)
+    # Image semgrep mengira kode ada di /src. Arahkan ke folder proyek CI,
+    # kalau tidak job langsung error "without a code volume".
+    SEMGREP_SRC_DIRECTORY: "$CI_PROJECT_DIR"
+  script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - |
+      CONFIGS=""
+      for r in $SEMGREP_RULES; do CONFIGS="$CONFIGS --config $r"; done
+      BASELINE=""
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        # Di MR hanya temuan BARU yang dilaporkan, temuan lama tidak.
+        BASELINE="--baseline-commit $CI_MERGE_REQUEST_DIFF_BASE_SHA"
+      fi
+      semgrep scan $CONFIGS $BASELINE $SEMGREP_EXTRA_ARGS \
+        --metrics=off \
+        --error \
+        --gitlab-sast-output=gl-sast-report.json \
+        --junit-xml-output=gl-semgrep-junit.xml
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - gl-sast-report.json
+      - gl-semgrep-junit.xml
+    reports:
+      # Widget SAST di MR hanya tampil di GitLab Ultimate.
+      # Di Free/Premium, hasilnya tetap muncul lewat tab Tests (junit).
+      sast: gl-sast-report.json
+      junit: gl-semgrep-junit.xml
+  allow_failure: true
+
+# ---------------------------------------------------------------------
+# Library bercelah + config rawan (Dockerfile, Kubernetes, Terraform). PERINGATAN.
+# ---------------------------------------------------------------------
+keamanan:dependensi:
+  extends: .aturan-keamanan
+  image:
+    name: $TRIVY_IMAGE
+    entrypoint: [""]
+  variables:
+    TRIVY_CACHE_DIR: ".trivycache/"
+    TRIVY_NO_PROGRESS: "true"
+  cache:
+    key: trivy-db
+    paths:
+      - .trivycache/
+  script:
+    # Satu kali scan, lalu hasilnya diubah ke beberapa format.
+    # Butuh lockfile (package-lock.json / pnpm-lock.yaml / yarn.lock,
+    # poetry.lock / requirements.txt) supaya versi library terbaca.
+    - trivy fs . --scanners vuln,misconfig --skip-dirs node_modules --skip-dirs .trivycache --format json --output trivy-hasil.json
+    - trivy convert --format template --template "@/contrib/gitlab-codequality.tpl" --output gl-codequality.json trivy-hasil.json
+    - trivy convert --format table --severity "$TRIVY_SEVERITY" --exit-code 1 trivy-hasil.json
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - trivy-hasil.json
+      - gl-codequality.json
+    reports:
+      # Muncul di widget Code Quality MR (tersedia di GitLab Free).
+      codequality: gl-codequality.json
+  allow_failure: true
+
+# ---------------------------------------------------------------------
+# OPSIONAL: scan image Docker hasil build. Aktifkan kalau pipeline sudah
+# punya job yang push image ke registry GitLab. Taruh di stage setelah build.
+# ---------------------------------------------------------------------
+# keamanan:image:
+#   stage: test
+#   image:
+#     name: $TRIVY_IMAGE
+#     entrypoint: [""]
+#   variables:
+#     TRIVY_USERNAME: "$CI_REGISTRY_USER"
+#     TRIVY_PASSWORD: "$CI_REGISTRY_PASSWORD"
+#     TRIVY_AUTH_URL: "$CI_REGISTRY"
+#     TRIVY_CACHE_DIR: ".trivycache/"
+#     TRIVY_NO_PROGRESS: "true"
+#     GAMBAR: "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+#   cache:
+#     key: trivy-db
+#     paths:
+#       - .trivycache/
+#   script:
+#     - trivy image "$GAMBAR" --format json --output trivy-image.json
+#     - trivy convert --format template --template "@/contrib/gitlab.tpl" --output gl-container-scanning-report.json trivy-image.json
+#     - trivy convert --format table --severity "$TRIVY_SEVERITY" --exit-code 1 trivy-image.json
+#   artifacts:
+#     when: always
+#     reports:
+#       container_scanning: gl-container-scanning-report.json
+#   allow_failure: true
+#   rules:
+#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+#     - if: $CI_COMMIT_TAG
+
+# ---------------------------------------------------------------------
+# OPSIONAL: uji prompt untuk aplikasi yang pakai LLM (promptfoo).
+# Butuh file promptfooconfig.yaml di repo dan API key sebagai CI/CD variable
+# yang Masked + Protected (Settings > CI/CD > Variables), JANGAN di file.
+# Tiap run memanggil API model, jadi ada biayanya.
+# ---------------------------------------------------------------------
+# keamanan:prompt:
+#   stage: test
+#   image: node:22-alpine
+#   variables:
+#     PROMPTFOO_DISABLE_TELEMETRY: "1"
+#   script:
+#     - npx --yes promptfoo@0.128.0 eval -c promptfooconfig.yaml --no-progress-bar --output promptfoo-hasil.json
+#   artifacts:
+#     when: always
+#     paths:
+#       - promptfoo-hasil.json
+#   allow_failure: true
+#   rules:
+#     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+#       changes:
+#         - promptfooconfig.yaml
+#         - "**/prompts/**/*"
+#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

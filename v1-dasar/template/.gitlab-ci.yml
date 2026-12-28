@@ -1,0 +1,11 @@
+# Contoh .gitlab-ci.yml minimal yang memakai paket keamanan.
+# Kalau proyekmu sudah punya .gitlab-ci.yml, JANGAN timpa file itu:
+# cukup tambahkan blok `include` di bawah ke file yang sudah ada.
+
+include:
+  - local: ci/keamanan.gitlab-ci.yml
+
+stages:
+  - build
+  - test
+  - deploy

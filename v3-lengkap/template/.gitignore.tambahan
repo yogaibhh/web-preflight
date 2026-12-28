@@ -1,0 +1,18 @@
+# Tambahkan baris ini ke .gitignore proyek
+.env
+.env.*
+!.env.example
+.playwright-mcp/
+.trivycache/
+gl-*.json
+gl-*.xml
+trivy-hasil.json
+node_modules/
+dist/
+zap-*.html
+zap-*.json
+nuclei*.jsonl
+nuclei-md/
+promptfoo-hasil.*
+garak*.jsonl
+garak*.html

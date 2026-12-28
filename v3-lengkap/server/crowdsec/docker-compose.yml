@@ -1,0 +1,50 @@
+# Lapisan 6: CrowdSec, deteksi dan blokir IP penyerang.
+#
+# CrowdSec di container hanya MENDETEKSI. Yang memblokir adalah bouncer.
+# Paket ini memakai firewall bouncer yang dipasang di host (lihat
+# PASANG-BOUNCER.md), karena itu memblokir di level iptables/nftables untuk
+# semua layanan, termasuk SSH dan Traefik bawaan Coolify/Dokploy.
+#
+#   cp .env.example .env   # lalu isi BOUNCER_KEY_FIREWALL
+#   docker compose up -d
+services:
+  crowdsec:
+    image: crowdsecurity/crowdsec:v1.8.3
+    container_name: crowdsec
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Jakarta
+      # Koleksi aturan: Linux/SSH, Traefik (proxy Coolify/Dokploy), serangan
+      # HTTP umum, dan CVE populer.
+      COLLECTIONS: >-
+        crowdsecurity/linux
+        crowdsecurity/sshd
+        crowdsecurity/traefik
+        crowdsecurity/base-http-scenarios
+        crowdsecurity/http-cve
+      # Kunci bouncer dibuat dari .env, jadi tidak perlu cscli manual.
+      BOUNCER_KEY_firewall: ${BOUNCER_KEY_FIREWALL:?isi BOUNCER_KEY_FIREWALL di .env}
+    volumes:
+      - ./acquis.d:/etc/crowdsec/acquis.d:ro
+      - crowdsec-config:/etc/crowdsec
+      - crowdsec-data:/var/lib/crowdsec/data
+      # Log host (SSH lewat journald/auth.log).
+      - /var/log:/var/log/host:ro
+      # Membaca log container Traefik. Socket hanya-baca, tetapi akses ke
+      # socket Docker tetap hak tinggi: jangan pasang image lain di sini.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      # Local API hanya untuk bouncer di host ini.
+      - "127.0.0.1:8080:8080"
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "cscli", "lapi", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  crowdsec-config:
+  crowdsec-data:

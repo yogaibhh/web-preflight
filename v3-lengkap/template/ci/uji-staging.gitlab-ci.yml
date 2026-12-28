@@ -1,0 +1,114 @@
+# =====================================================================
+# Lapisan 4: serang aplikasi SENDIRI di staging sebelum rilis.
+# Semua job MANUAL dan hanya ke $STAGING_URL. Jangan pernah arahkan ke
+# produksi, ke server orang lain, atau ke server kantor tanpa izin tertulis
+# dari pemiliknya/DevOps.
+#
+#   uji:zap-baseline  pasif, aman, cepat (beberapa menit)
+#   uji:zap-penuh     AKTIF: mengirim serangan sungguhan, bisa mengubah data.
+#                     Hanya ke staging dengan data palsu.
+#   uji:nuclei        cek celah umum dan salah konfigurasi
+#   uji:garak         uji fitur AI (prompt injection, kebocoran, jailbreak)
+# =====================================================================
+
+variables:
+  ZAP_IMAGE: "zaproxy/zap-stable:2.17.1"
+  NUCLEI_IMAGE: "projectdiscovery/nuclei:v3.11.1"
+  GARAK_VERSION: "0.18.0"
+  # Batas kecepatan nuclei (request/detik) supaya staging tidak tumbang.
+  NUCLEI_RATE_LIMIT: "20"
+
+.uji-staging:
+  stage: uji-staging
+  allow_failure: true
+  rules:
+    - if: $STAGING_URL && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+    - if: $STAGING_URL && $CI_COMMIT_TAG
+      when: manual
+  before_script:
+    - |
+      if [ -n "${PRODUCTION_URL:-}" ] && [ "${STAGING_URL%/}" = "${PRODUCTION_URL%/}" ]; then
+        echo "STAGING_URL sama dengan PRODUCTION_URL. Uji serangan dihentikan." >&2
+        exit 1
+      fi
+
+uji:zap-baseline:
+  extends: .uji-staging
+  image: $ZAP_IMAGE
+  script:
+    - mkdir -p /zap/wrk && cp keamanan/zap-aturan.tsv /zap/wrk/
+    - cd /zap/wrk
+    # -I: peringatan tidak bikin job gagal, hanya FAIL yang gagal.
+    - zap-baseline.py -t "$STAGING_URL" -c zap-aturan.tsv -r zap-baseline.html -J zap-baseline.json -I -s
+  after_script:
+    - cp /zap/wrk/zap-baseline.* "$CI_PROJECT_DIR"/ 2>/dev/null || true
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [zap-baseline.html, zap-baseline.json]
+
+uji:zap-penuh:
+  extends: .uji-staging
+  image: $ZAP_IMAGE
+  timeout: 2h
+  script:
+    - mkdir -p /zap/wrk && cp keamanan/zap-aturan.tsv /zap/wrk/
+    - cd /zap/wrk
+    - zap-full-scan.py -t "$STAGING_URL" -c zap-aturan.tsv -r zap-penuh.html -J zap-penuh.json -I -s -m 5
+  after_script:
+    - cp /zap/wrk/zap-penuh.* "$CI_PROJECT_DIR"/ 2>/dev/null || true
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [zap-penuh.html, zap-penuh.json]
+
+uji:nuclei:
+  extends: .uji-staging
+  image:
+    name: $NUCLEI_IMAGE
+    entrypoint: [""]
+  script:
+    # -ni: tanpa layanan OAST pihak ketiga (interactsh), supaya tidak ada
+    #      data staging yang dikirim ke server luar.
+    # Unduh template dulu. Tanpa langkah ini, -duc membuat nuclei jalan
+    # tanpa template sama sekali dan lapor "tidak ada temuan".
+    - nuclei -update-templates -nc
+    # -as: pilih template sesuai teknologi yang terdeteksi (jauh lebih cepat
+    #      daripada menjalankan semua template).
+    # -etags dos,intrusive: lewati template yang bisa merusak atau
+    #      membebani server.
+    - nuclei -u "$STAGING_URL" -as -severity low,medium,high,critical
+        -etags dos,intrusive -ni -nc -duc
+        -rl "$NUCLEI_RATE_LIMIT" -jsonl-export nuclei.jsonl -me nuclei-md
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [nuclei.jsonl, nuclei-md/]
+
+# Butuh endpoint chat AI di staging dan file keamanan/garak-rest.json.
+# Isi GARAK_API_KEY (Masked) kalau endpoint pakai token. Job ini berat
+# (memasang garak + PyTorch), jadi jalankan sebelum rilis fitur AI saja.
+uji:garak:
+  extends: .uji-staging
+  image: python:3.12.16-slim-bookworm
+  timeout: 2h
+  rules:
+    - if: $STAGING_URL && $GARAK_ENABLED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      exists: [keamanan/garak-rest.json]
+      when: manual
+  script:
+    # Indeks CPU PyTorch: unduhan jauh lebih kecil daripada versi CUDA.
+    - pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu "garak==$GARAK_VERSION"
+    - sed -e "s#__STAGING_URL__#${STAGING_URL%/}#g" keamanan/garak-rest.json > /tmp/garak-rest.json
+    - python -m garak --target_type rest --generator_option_file /tmp/garak-rest.json
+        --spec "$GARAK_SPEC" --report_prefix garak
+    - cp ~/.local/share/garak/garak_runs/garak* . 2>/dev/null || true
+  variables:
+    # Daftar uji: prompt injection, jailbreak, kebocoran data latih, encoding.
+    GARAK_SPEC: "probes.promptinject,probes.dan.DanInTheWild,probes.leakreplay,probes.encoding.InjectBase64"
+    REST_API_KEY: "$GARAK_API_KEY"
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [garak*.jsonl, garak*.html]

@@ -1,0 +1,11 @@
+# Aturan ZAP: ID<TAB>IGNORE|INFO|WARN|FAIL<TAB>catatan
+# Default semua WARN. Naikkan ke FAIL hal yang harus memblokir rilis.
+10020	FAIL	(X-Frame-Options tidak ada)
+10021	FAIL	(X-Content-Type-Options tidak ada)
+10035	FAIL	(Strict-Transport-Security tidak ada)
+10038	FAIL	(Content-Security-Policy tidak ada)
+10054	WARN	(Cookie tanpa SameSite)
+10010	FAIL	(Cookie tanpa HttpOnly)
+10011	FAIL	(Cookie tanpa Secure)
+10096	INFO	(Timestamp Disclosure, biasanya salah tangkap di bundle JS)
+10109	INFO	(Modern Web Application, hanya informasi)
