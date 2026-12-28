@@ -3,7 +3,8 @@
 # Coolify/Dokploy: staging, a release by tag, a rollback, and everything that must fail.
 # Needs Linux with Docker, Python, and yq.
 #   bash tests/test-deploy.sh
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "::error title=Deploy test::Line $LINENO stopped the test: $BASH_COMMAND"' ERR
 pack=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 app=$work/app
@@ -61,7 +62,12 @@ run_job() {
   done
 }
 pass() { echo "ok    $1"; }
-fail() { echo "FAIL  $1"; sed 's/^::/ /' "$work/out.txt" | tail -40; cat "$work/server.log"; exit 1; }
+# The last lines also go on the run page, where everyone can read them.
+fail() {
+  echo "FAIL  $1"; sed 's/^::/ /' "$work/out.txt" | tail -40; cat "$work/server.log"
+  echo "::error title=Deploy test::$1%0A$(tail -8 "$work/out.txt" "$work/server.log" | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A", $0}')"
+  exit 1
+}
 # must_pass <what> <command...> and must_fail <what> <expected text> <command...>
 must_pass() { local what=$1; shift; if "$@" > "$work/out.txt" 2>&1; then pass "$what"; else fail "$what"; fi; }
 must_fail() {
@@ -80,7 +86,7 @@ commit() {
   export GITHUB_SHA GITHUB_REF_TYPE GITHUB_REF_NAME
 }
 image() {
-  docker build -q -t "app:$GITHUB_SHA" --build-arg GIT_SHA="$GITHUB_SHA" -f "$work/Dockerfile" "$work" > /dev/null
+  docker build -q -t "app:$GITHUB_SHA" --build-arg GIT_SHA="$GITHUB_SHA" -f "$work/Dockerfile" "$work" > "$work/out.txt" 2>&1 || fail "the test image builds"
   IMAGE=app:$GITHUB_SHA run_job pipeline image "Save the image" > /dev/null
   docker rmi "app:$GITHUB_SHA" > /dev/null
 }
@@ -101,7 +107,9 @@ git add -A; git commit -qm "Install the pack"
 cat > "$work/Dockerfile" <<'DOCKERFILE'
 FROM nginx/nginx-unprivileged:1.30.9-alpine
 ARG GIT_SHA
+USER root
 RUN echo ok > /usr/share/nginx/html/healthz && echo "$GIT_SHA" > /usr/share/nginx/html/version.txt
+USER 101
 DOCKERFILE
 
 docker run -d --name test-registry -p 127.0.0.1:5000:5000 registry:3.1.0 > /dev/null
