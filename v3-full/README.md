@@ -6,8 +6,7 @@ Firefox, and MDN teams so the agent writes modern HTML/CSS/JS, and dropping
 transitions.dev. Layers 3 to 6 are new: Renovate, attack tests on staging,
 tag-based deploys to Coolify/Dokploy, and production servers.
 
-On GitLab you get all six. On GitHub, layers 1 to 3 plus a check of the Docker
-image, without deploys.
+On GitLab you get all six. On GitHub, all but the attack tests on staging (layer 4).
 
 **Start with `GUIDE.md`.** It walks step by step from a branch to
 production, including rollback and pre-release checks.
@@ -27,7 +26,7 @@ v3-full/
 │  ├─ CLAUDE.md, .claude/   Claude Code (imports AGENTS.md)
 │  ├─ .mcp.json, .cursor/, .gemini/, .codex/, opencode.json   Playwright MCP per agent
 │  ├─ DESIGN.md, .mwgrc     neutral design starter, Modern Web Guidance settings
-│  ├─ .github/              layer 2 on GitHub Actions + image check, pull request checklist
+│  ├─ .github/              layers 2 and 5 on GitHub Actions, pull request checklist
 │  ├─ .gitlab-ci.yml        full pipeline on GitLab (6 stages)
 │  ├─ ci/security.gitlab-ci.yml       layer 2: gitleaks, semgrep, trivy, promptfoo, legacy-scan
 │  ├─ ci/app.gitlab-ci.yml            build, test, build the image once, scan it, promote on tag
@@ -70,7 +69,8 @@ v3-full/
   and a `vX.Y.Z` tag only names a version on that same image.
 - **A deploy counts as done only when the new version is really live.**
   The pipeline reads `/version.txt` on the server until it matches the commit.
-- **One-click rollback** through GitLab Environments, no rebuild.
+- **One-click rollback**, no rebuild: GitLab Environments, or the Production
+  workflow on GitHub with an older tag.
 - **Secrets cannot run with defaults.** The server compose files refuse to
   start when `.env` is empty, and Langfuse gets random secrets generated.
 - **Every version is pinned**, and Renovate bumps them through MRs that CI
