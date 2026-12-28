@@ -17,7 +17,7 @@ It works with Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, 
 
 You need Git, Node 22 or newer, a project on GitHub or GitLab, and a coding agent.
 
-**1. Copy the pack into your project.** Files you already have are never overwritten, only `.gitignore` gets a few extra lines.
+**1. Copy the pack into your project.** Files you already have are never overwritten. Only `.gitignore` and `.gitattributes` get a few extra lines.
 
 ```powershell
 # Windows
