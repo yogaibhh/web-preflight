@@ -1,4 +1,4 @@
-# Tests the pack itself: both installers, and the GitHub pipeline that v3 ships.
+# Tests the pack itself: both installers, and the GitHub pipeline and deploy that v3 ships.
 name: Test the pack
 
 on:
@@ -37,6 +37,12 @@ jobs:
             cmp "$v/install-pack.sh" v3-full/install-pack.sh
             cmp "$v/install-pack.ps1" v3-full/install-pack.ps1
           done
+      - name: The deploy scripts are the same on GitLab and GitHub
+        shell: bash
+        run: |
+          for f in deploy.sh health-check.sh; do
+            cmp "v3-full/template/ci/scripts/$f" "v3-full/template/.github/scripts/$f"
+          done
 
   pipeline:
     name: Pipeline on a new Vite app (${{ matrix.jobs }})
@@ -57,3 +63,13 @@ jobs:
         with:
           node-version: 22.24.0
       - run: bash tests/test-pipeline.sh ${{ matrix.jobs }}
+
+  deploy:
+    name: Deploy, release, and rollback on a fake Coolify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash tests/test-deploy.sh

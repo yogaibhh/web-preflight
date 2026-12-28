@@ -47,6 +47,7 @@ must_fail() {
 
 use_commit
 for job in "$@"; do run_job "$job"; echo "ok    $job"; done
+rm -f image.tar   # for the staging job, see test-deploy.sh
 
 for job in "$@"; do
   case $job in
