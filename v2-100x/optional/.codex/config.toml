@@ -1,0 +1,8 @@
+# Project config for Codex. Codex only reads it once you trust this project
+# (Codex asks the first time, or add the project under [projects] with
+# trust_level = "trusted" in ~/.codex/config.toml).
+# Codex reads AGENTS.md on its own, so no extra setting is needed for rules.
+
+[mcp_servers.playwright]
+command = "npx"
+args = ["-y", "@playwright/mcp@0.0.88", "--isolated", "--viewport-size=1366x768", "--output-dir=.playwright-mcp"]

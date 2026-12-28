@@ -9,11 +9,11 @@ workflow layer: **superpowers is replaced by [DeadInternetStudios/100x-engineer-
 | | v1 (superpowers) | v2 (100x) |
 |---|---|---|
 | Workflow | brainstorming, plan, TDD, review | size the task, build, prove it, second-model judge |
-| Proof of done | the agent checks itself with Playwright MCP (rule in CLAUDE.md) | `100x shots` checks 6 screen sizes automatically + proof receipts + a separate judge |
+| Proof of done | the agent checks itself with Playwright MCP (rule in AGENTS.md) | `100x shots` checks 6 screen sizes automatically + proof receipts + a separate judge |
 | Review | review by the same agent | judge from a different model (e.g. Sonnet builds, Opus judges) |
 | Report | summary in chat | `.100x/REPORT.html` with screenshots and judge findings |
 | Install | 1 plugin command | CLI tool (npm, SHA-256 check) + skill links + its own Playwright |
-| Needs | Claude Code | Node 22+, Git for Windows, Claude Code |
+| Needs | any agent that reads AGENTS.md | Node 22+, Git for Windows, and an agent 100x supports (full runs proven in Claude Code and Cursor) |
 | Quota cost | medium | light for bug fixes; features get 1 review; `/100x-cook` and overnight are heavy (hours) |
 | If quota runs out midway | start over | `/100x-continue` resumes from `.100x/STATE.md` |
 | Maturity | stable, widely used | beta, one author |
@@ -42,15 +42,17 @@ Plus `100x config preset lite --global` so long runs stay light.
 v2-100x/
 ├─ README.md            this file
 ├─ INSTALL.md           install steps for Windows PowerShell
-├─ install-pack.ps1     copies the template into a project without overwriting files
+├─ install-pack.ps1/.sh  copies the template into a project without overwriting files (pick agents with -Agent)
 ├─ template/            copied into the project root
-│  ├─ CLAUDE.md          project rules for the 100x flow (modes, design, shots, secrets, deploy)
+│  ├─ AGENTS.md          project rules for the 100x flow (modes, design, shots, secrets, deploy)
+│  ├─ CLAUDE.md          imports AGENTS.md for Claude Code
+│  ├─ .gemini/settings.json  points Gemini CLI at AGENTS.md
 │  ├─ DESIGN.md          same as v1
 │  ├─ .claude/settings.json  ui-ux-pro-max on, superpowers off for this project
 │  ├─ .gitlab-ci.yml, ci/security.gitlab-ci.yml  same as v1
 │  ├─ .gitleaks.toml, .semgrepignore, .trivyignore  same as v1
 │  └─ .gitignore.additions  v1 + .100x/ and 100x-shots/
-├─ optional/.mcp.json   Playwright MCP if you still want manual exploring
+├─ optional/            Playwright MCP per agent, if you still want manual exploring
 └─ tests/TEST-RESULTS-v2.md  what was and was not tested
 ```
 

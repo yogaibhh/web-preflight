@@ -5,11 +5,12 @@
 **Take a web app your AI agent built, and get it to production without the scary parts.**
 
 A copy-ready pack of agent rules, design rules, security CI, deploy and monitoring setups
-for React/PWA projects on GitLab, built around Claude Code.
+for React/PWA projects on GitLab. Works with any coding agent that reads `AGENTS.md`:
+Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, and more.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Pack](https://img.shields.io/badge/pack-v3-1B5E37.svg)](v3-full/)
-[![Claude Code](https://img.shields.io/badge/agent-Claude%20Code-D97757.svg)](https://docs.claude.com/en/docs/claude-code/overview)
+[![Agents](https://img.shields.io/badge/agents-any%20AGENTS.md%20agent-6E56CF.svg)](AGENT-SUPPORT.md)
 [![GitLab CI](https://img.shields.io/badge/CI-GitLab-FC6D26.svg?logo=gitlab&logoColor=white)](v3-full/template/.gitlab-ci.yml)
 [![Docker](https://img.shields.io/badge/deploy-Docker-2496ED.svg?logo=docker&logoColor=white)](v3-full/template/Dockerfile)
 [![Status](https://img.shields.io/badge/status-sandbox%20tested-yellow.svg)](#-tested-and-not-tested)
@@ -17,6 +18,7 @@ for React/PWA projects on GitLab, built around Claude Code.
 [Quick start](#-quick-start) ·
 [Pick a version](#-which-version-should-i-use) ·
 [The six layers](#-the-six-layers) ·
+[Your agent](#-pick-your-agent) ·
 [Install per layer](#-install-per-layer) ·
 [FAQ](#-faq) ·
 [Full guide](v3-full/GUIDE.md)
@@ -66,7 +68,7 @@ flowchart LR
 
 ## ⚡ Quick start
 
-You need Git, Node 22+, Docker, and [Claude Code](https://docs.claude.com/en/docs/claude-code/overview). Commands are for Windows PowerShell.
+You need Git, Node 22+, Docker, and a coding agent. Commands are for Windows PowerShell; macOS and Linux use `install-pack.sh`.
 
 ```powershell
 # 1. Get the pack
@@ -74,9 +76,10 @@ git clone https://github.com/yogaibhh/vibecode-ready2prod.git
 cd vibecode-ready2prod\v3-full
 
 # 2. Copy the template into your project (never overwrites existing files)
-powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\my-app"
+#    -Agent: claude, codex, cursor, copilot, gemini, opencode, or all
+powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\my-app" -Agent claude
 
-# 3. Install the agent skills
+# 3. Install the agent skills (Claude Code shown; other agents: AGENT-SUPPORT.md)
 claude plugin install superpowers@claude-plugins-official
 claude plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill
 claude plugin install ui-ux-pro-max@ui-ux-pro-max-skill
@@ -85,6 +88,8 @@ claude plugin install modern-web-guidance@googlechrome
 
 # 4. Push your project to GitLab and watch the first pipeline
 ```
+
+On macOS or Linux, step 2 is `bash install-pack.sh ~/work/my-app codex,cursor`.
 
 Then follow [`v3-full/GUIDE.md`](v3-full/GUIDE.md) from branch to production.
 
@@ -103,11 +108,26 @@ Then follow [`v3-full/GUIDE.md`](v3-full/GUIDE.md) from branch to production.
 | Step-by-step guide | – | – | ✅ [`GUIDE.md`](v3-full/GUIDE.md) |
 | Best for | Repos that only need agent rules + CI | Personal projects and demos | **Start here** |
 
+## 🤝 Pick your agent
+
+The rules live in one file, [`AGENTS.md`](v3-full/template/AGENTS.md). Each agent gets a small config next to it for the Playwright browser checks. Layers 2 to 6 are CI jobs and servers, so they don't care which agent wrote the code.
+
+| Agent | Rules | Playwright MCP config | superpowers | ui-ux-pro-max | Modern Web Guidance | context-mode |
+|---|---|---|---|---|---|---|
+| Claude Code | `CLAUDE.md` → `@AGENTS.md` | `.mcp.json` | ✅ | ✅ | ✅ | ✅ |
+| OpenAI Codex | native | `.codex/config.toml` | ✅ | ✅ | ✅ | ✅ |
+| Cursor | native | `.cursor/mcp.json` | ✅ | ✅ | ✅ via skills CLI | – not listed |
+| GitHub Copilot | native | `.mcp.json` | ✅ CLI | ✅ | ✅ CLI | ✅ |
+| Gemini CLI | via `.gemini/settings.json` | `.gemini/settings.json` | ✅ | ✅ | ✅ via skills CLI | ✅ |
+| OpenCode | native | `opencode.json` | ✅ | ✅ | ✅ via skills CLI | ✅ |
+
+✅ means the skill's own README gives an install route for that agent. Exact commands and what was tested: [`AGENT-SUPPORT.md`](AGENT-SUPPORT.md). Windsurf, Zed, Cline, Amp, and others read `AGENTS.md` too; add the Playwright server to their own MCP settings.
+
 ## 🧱 The six layers
 
 | # | Layer | Tools | Runs | Company repos |
 |---|---|---|---|---|
-| 1 | Agent writes code | [superpowers](https://github.com/obra/superpowers), [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) + [DESIGN.md](v3-full/template/DESIGN.md), [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance), [Playwright MCP](https://github.com/microsoft/playwright-mcp), [context-mode](https://github.com/mksglu/context-mode) (optional) | every session | ✅ fine |
+| 1 | Agent writes code (any agent) | [superpowers](https://github.com/obra/superpowers), [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) + [DESIGN.md](v3-full/template/DESIGN.md), [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance), [Playwright MCP](https://github.com/microsoft/playwright-mcp), [context-mode](https://github.com/mksglu/context-mode) (optional) | every session | ✅ fine |
 | 2 | Guard on every push | [gitleaks](https://github.com/gitleaks/gitleaks) (blocks), [semgrep](https://github.com/semgrep/semgrep), [trivy](https://github.com/aquasecurity/trivy), [promptfoo](https://github.com/promptfoo/promptfoo), legacy-scan | every MR and push | ✅ fine |
 | 3 | Maintenance | [Renovate](https://github.com/renovatebot/renovate) | scheduled | ⚠️ ask DevOps |
 | 4 | Attack tests on staging | [ZAP](https://github.com/zaproxy/zaproxy), [nuclei](https://github.com/projectdiscovery/nuclei), [garak](https://github.com/NVIDIA/garak) | manual | ⚠️ ask DevOps |
@@ -121,11 +141,12 @@ Then follow [`v3-full/GUIDE.md`](v3-full/GUIDE.md) from branch to production.
 
 <br>
 
-Copy the template, then install the plugins (commands in [Quick start](#-quick-start)). What you get in your repo:
+Copy the template, then install the skills for your agent ([Quick start](#-quick-start) for Claude Code, [`AGENT-SUPPORT.md`](AGENT-SUPPORT.md) for the rest). What you get in your repo:
 
-- [`CLAUDE.md`](v3-full/template/CLAUDE.md): the work order, which advice wins when skills disagree, and example project rules to adapt.
+- [`AGENTS.md`](v3-full/template/AGENTS.md): the work order, which advice wins when skills disagree, and example project rules to adapt. Read by every agent.
+- [`CLAUDE.md`](v3-full/template/CLAUDE.md): one line that imports `AGENTS.md` for Claude Code.
 - [`DESIGN.md`](v3-full/template/DESIGN.md): an example green theme with AA contrast. Change the colors for your brand.
-- [`.mcp.json`](v3-full/template/.mcp.json): Playwright MCP pinned to a version, for browser checks.
+- Playwright MCP pinned to a version, for browser checks, in each agent's format: [`.mcp.json`](v3-full/template/.mcp.json) (Claude Code, Copilot), [`.cursor/mcp.json`](v3-full/template/.cursor/mcp.json), [`.gemini/settings.json`](v3-full/template/.gemini/settings.json), [`.codex/config.toml`](v3-full/template/.codex/config.toml), [`opencode.json`](v3-full/template/opencode.json).
 - [`.mwgrc`](v3-full/template/.mwgrc): turns Modern Web Guidance telemetry off.
 
 Details: [`v3-full/INSTALL.md`](v3-full/INSTALL.md#a-layer-1-the-agent-on-your-laptop).
@@ -212,7 +233,8 @@ Hardened compose files in [`v3-full/server/`](v3-full/server/): every port on `1
 | ✅ Tested in a Linux sandbox | ⏳ Not tested yet |
 |---|---|
 | GitLab CI schema and job lists with gitlab-ci-local | A real GitLab Runner and its MR widgets |
-| Planted fake secrets, risky code, and vulnerable libraries caught | Claude Code plugins on Windows |
+| Planted fake secrets, risky code, and vulnerable libraries caught | Agent plugins on Windows |
+| Agent configs read by Codex, Gemini CLI, OpenCode, Copilot CLI, Claude Code CLIs | Cursor and Windsurf, real agent sessions |
 | Hardened image runs non-root and read-only, 8 security headers | Real Coolify and Dokploy servers |
 | Deploy script against mock Coolify/Dokploy APIs | Full CrowdSec with the firewall bouncer |
 | ZAP, nuclei, garak against local containers | Running Langfuse, Telegram alerts |
@@ -222,6 +244,15 @@ Full results: [v1](v1-basic/tests/TEST-RESULTS.md) · [v2](v2-100x/tests/TEST-RE
 Treat this pack as a starting point to try in your own environment.
 
 ## ❓ FAQ
+
+<details>
+<summary><b>Which coding agents work?</b></summary>
+
+<br>
+
+Any agent that reads `AGENTS.md`. The pack ships ready configs for Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, and OpenCode, and `install-pack` copies only the ones you pick with `-Agent`. If a skill has no install route for your agent, `AGENTS.md` tells the agent to follow the same steps by hand. Layers 2 to 6 run in CI and on servers, so they work the same with every agent.
+
+</details>
 
 <details>
 <summary><b>Can I use this in a company repo?</b></summary>
@@ -237,7 +268,7 @@ Layers 1 and 2 are safe to add anywhere. Layers 3 to 6 touch servers, registries
 
 <br>
 
-The CI files are written for GitLab CI. The agent layer (`CLAUDE.md`, `DESIGN.md`, skills) works with any host. The same tools run on GitHub Actions, but you would need to port the jobs yourself.
+The CI files are written for GitLab CI. The agent layer (`AGENTS.md`, `DESIGN.md`, skills) works with any host. The same tools run on GitHub Actions, but you would need to port the jobs yourself.
 
 </details>
 
@@ -246,7 +277,7 @@ The CI files are written for GitLab CI. The agent layer (`CLAUDE.md`, `DESIGN.md
 
 <br>
 
-The example project rules come from an Indonesian public service app: UI text, "27 Des 2026" dates, and "Rp 1.250.000" currency. They are marked as examples in `CLAUDE.md` and `DESIGN.md`. Change them to your language and formats.
+The example project rules come from an Indonesian public service app: UI text, "27 Des 2026" dates, and "Rp 1.250.000" currency. They are marked as examples in `AGENTS.md` and `DESIGN.md`. Change them to your language and formats.
 
 </details>
 
@@ -264,7 +295,7 @@ superpowers is stable and lighter on quota. 100x adds automatic screen checks ac
 
 <br>
 
-The tools the pack installs are free to use, and all are open source except context-mode (source-available, Elastic License 2.0). Two jobs can cost money: `security:prompt` and `staging-test:garak` call an LLM API on each run. The agent itself runs on your Claude plan.
+The tools the pack installs are free to use, and all are open source except context-mode (source-available, Elastic License 2.0). Two jobs can cost money: `security:prompt` and `staging-test:garak` call an LLM API on each run. The agent itself runs on whatever plan your coding agent uses.
 
 </details>
 

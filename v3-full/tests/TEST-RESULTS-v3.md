@@ -105,3 +105,24 @@ check scripts, and gitleaks were run again (see the last section).
 `tests/tools/mock-ai-chat.py` (chat endpoint for garak, port 18098) can be
 reused. Run them with `python3`, then point `COOLIFY_URL` or
 `garak-rest.json` at their address.
+
+## Agent-agnostic layer 1 (28 Dec 2026)
+
+The rules moved to `AGENTS.md`; `CLAUDE.md` now only imports it. Configs for
+Playwright MCP were added for Cursor, Gemini CLI, Codex, and OpenCode, and the
+install scripts take `-Agent` (PowerShell) or a second argument (bash).
+
+| Check | How | Result |
+|---|---|---|
+| `install-pack.sh` | `all`, `codex,cursor`, `claude`, unknown agent | Right files per agent; unknown agent exits 2 |
+| `install-pack.ps1` | PowerShell 7.5: `all`, `"codex,cursor"`, `claude`, `"copilot, gemini"`, `foo`, existing `AGENTS.md` | Right files; error on `foo`; existing file kept |
+| Codex CLI 0.180.0 | `codex mcp list`, `codex debug prompt-input` (project trusted) | Playwright listed; `AGENTS.md` text in the prompt. Untrusted project: config ignored, as documented |
+| Gemini CLI 0.74.1 | `gemini mcp list` | Playwright connected |
+| OpenCode 1.19.6 | `opencode mcp list` | Playwright connected |
+| GitHub Copilot CLI 1.0.129 | `copilot mcp list` (folder trusted) | Playwright listed from `.mcp.json`. Untrusted folder: skipped with a warning |
+| Claude Code | `claude mcp list` | Playwright listed, pending approval as expected |
+| Skill installs | Codex MWG plugin, Copilot CLI superpowers + MWG plugins, Gemini superpowers extension, `uipro init --ai` for 5 agents, `npx skills add` MWG for cursor/gemini-cli/opencode | All installed |
+
+Not tested: Cursor and Windsurf apps, VS Code Copilot chat, Gemini CLI and
+Claude Code actually following `AGENTS.md` in a live session (needs model
+accounts), and Windows.

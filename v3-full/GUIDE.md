@@ -30,7 +30,7 @@ real work order: set up the project once, then repeat the daily cycle
 ```mermaid
 flowchart TB
   subgraph L1["1 · Laptop, agent"]
-    A["Branch feat/..."] --> B["Claude Code: plan, design,<br/>Modern Web Guidance,<br/>test, code, check phone + desktop"]
+    A["Branch feat/..."] --> B["Coding agent: plan, design,<br/>Modern Web Guidance,<br/>test, code, check phone + desktop"]
   end
   subgraph L2["2 · Guard on every push, CI"]
     C["build + test"] --> D["gitleaks blocks<br/>semgrep, trivy, promptfoo,<br/>legacy-scan (advice)"]
@@ -80,7 +80,9 @@ Three principles hold across the whole pack:
 powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\project-name"
 ```
 
-Then install the agent skills (layer 1) as described in `INSTALL.md`.
+Add `-Agent codex,cursor` (or `claude`, `copilot`, `gemini`, `opencode`) to copy
+only the config files for the agents you use. Then install the agent skills
+(layer 1) as described in `INSTALL.md`.
 
 ### 1.2 Protect branches and tags in GitLab
 
@@ -173,7 +175,7 @@ Branch names: `feat/` new feature, `fix/` bug fix, `chore/` maintenance,
 
 ### 2.2 Work with the agent
 
-Open Claude Code in the project folder. `CLAUDE.md` makes the agent work in
+Open your coding agent in the project folder. `AGENTS.md` makes the agent work in
 this order: plan, design (`DESIGN.md`), tests, code, browser check at phone
 and desktop widths, review. You decide on the plan and accept the result.
 

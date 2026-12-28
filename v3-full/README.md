@@ -17,10 +17,13 @@ production, including rollback and pre-release checks.
 v3-full/
 ├─ GUIDE.md                 workflow from branch to production (read this first)
 ├─ INSTALL.md               install per layer, Windows PowerShell
-├─ install-pack.ps1         copies the template into a repo without overwriting files
+├─ install-pack.ps1/.sh     copies the template into a repo without overwriting files (pick agents with -Agent)
 ├─ diagram/                 flow.mmd, flow.svg, flow.png
 ├─ template/                copied into the app repo root
-│  ├─ CLAUDE.md, DESIGN.md, .mcp.json, .claude/, .mwgrc   layer 1
+│  ├─ AGENTS.md             layer 1: rules for every coding agent
+│  ├─ CLAUDE.md, .claude/   Claude Code (imports AGENTS.md)
+│  ├─ .mcp.json, .cursor/, .gemini/, .codex/, opencode.json   Playwright MCP per agent
+│  ├─ DESIGN.md, .mwgrc     design rules, Modern Web Guidance settings
 │  ├─ .gitlab-ci.yml        full pipeline (6 stages)
 │  ├─ ci/security.gitlab-ci.yml       layer 2: gitleaks, semgrep, trivy, promptfoo, legacy-scan
 │  ├─ ci/app.gitlab-ci.yml            build, test, build the image once, scan it, promote on tag
@@ -49,7 +52,7 @@ v3-full/
 
 | # | Layer | Tools | Automatic? | Company repos |
 |---|---|---|---|---|
-| 1 | Agent writes code | superpowers, ui-ux-pro-max + DESIGN.md, Modern Web Guidance, Playwright MCP, context-mode | every session | fine |
+| 1 | Agent writes code (any agent, see [AGENT-SUPPORT.md](../AGENT-SUPPORT.md)) | superpowers, ui-ux-pro-max + DESIGN.md, Modern Web Guidance, Playwright MCP, context-mode | every session | fine |
 | 2 | Guard on every push | gitleaks (blocks), semgrep, trivy, promptfoo, legacy-scan (advice) | every MR and push | fine |
 | 3 | Maintenance | Renovate | scheduled | DevOps approval |
 | 4 | Staging tests | ZAP baseline/full, nuclei, garak | manual | DevOps approval |
@@ -76,12 +79,13 @@ v3-full/
 
 - v1: layers 1-2 with superpowers. v3 uses v1's contents, adds Modern Web
   Guidance and the legacy-scan job, and drops transitions.dev.
-- v2: layer 1 with 100x. To use 100x in v3, replace `CLAUDE.md` with the
-  v2 version (INSTALL.md section A).
+- v2: layer 1 with 100x. To use 100x in v3, replace the work order in
+  `AGENTS.md` with the v2 version (INSTALL.md section A).
 
 ## Not tested yet
 
 In short (details in `tests/TEST-RESULTS-v3.md`): a real GitLab Runner, real
 Coolify and Dokploy, full CrowdSec, running Langfuse, promptfoo eval with a
 real model, Telegram, `apk upgrade` in the Dockerfile, and the Modern Web
-Guidance plugin in Claude Code on Windows.
+Guidance plugin in Claude Code on Windows. Agent support beyond Claude Code
+is covered in [`AGENT-SUPPORT.md`](../AGENT-SUPPORT.md).

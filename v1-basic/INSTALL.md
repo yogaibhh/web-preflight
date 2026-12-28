@@ -4,6 +4,11 @@ Every command below was checked against each repo's official README on
 27 Dec 2026. Commands starting with `/` are typed inside Claude Code, the
 rest in PowerShell.
 
+> [!NOTE]
+> These steps use Claude Code. The pack works with any coding agent that reads
+> `AGENTS.md` (Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, ...). For
+> their install commands, see [`AGENT-SUPPORT.md`](../AGENT-SUPPORT.md).
+
 ## 0. Prerequisites (once per laptop)
 
 ```powershell
@@ -23,8 +28,12 @@ files, and only adds `.gitignore` lines that are not there yet.
 
 ```powershell
 cd C:\Users\you\Downloads\vibecode-ready2prod\v1-basic
-powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\project-name"
+powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\project-name" -Agent claude
 ```
+
+`-Agent` picks which agents get their config files (`claude`, `codex`,
+`cursor`, `copilot`, `gemini`, `opencode`, or `all`). On macOS/Linux use
+`bash install-pack.sh <project-folder> claude`.
 
 The script lists the files it skipped because they already exist. Merge them
 by hand:
@@ -38,8 +47,9 @@ by hand:
   ```
 
   If that file has its own `stages:` list, make sure `test` is in it.
-- **`CLAUDE.md` already exists**: paste the "Work order" and "Project rules"
-  sections into the existing file.
+- **`AGENTS.md` or `CLAUDE.md` already exists**: paste the "Work order" and
+  "Project rules" sections into `AGENTS.md`, and make sure `CLAUDE.md` has the
+  `@AGENTS.md` import line.
 - **`.claude\settings.json` already exists**: add the `extraKnownMarketplaces`,
   `enabledPlugins`, and `enabledMcpjsonServers` entries from the pack.
 

@@ -4,6 +4,12 @@ The 100x commands below are copied from the official install docs for
 release **0.2.0** (27 Dec 2026). 100x is still **beta**. Commands starting
 with `/` are typed in Claude Code, the rest in PowerShell.
 
+> [!NOTE]
+> These steps use Claude Code. 100x itself also installs for Codex, Cursor,
+> Gemini CLI, Copilot, and OpenCode through `~/.agents/skills`. The pack works with any coding agent that reads
+> `AGENTS.md` (Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, ...). For
+> their install commands, see [`AGENT-SUPPORT.md`](../AGENT-SUPPORT.md).
+
 ## 0. Prerequisites
 
 ```powershell
@@ -81,7 +87,7 @@ turns on automatically. The judge must be a different model from the builder.
 
 ```powershell
 cd C:\Users\you\Downloads\vibecode-ready2prod\v2-100x
-powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\project-name"
+powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\project-name" -Agent claude
 ```
 
 The script never overwrites existing files. Merge the skipped ones by hand:
@@ -94,7 +100,7 @@ The script never overwrites existing files. Merge the skipped ones by hand:
   ```
 
   and make sure `test` is in the `stages:` list.
-- `CLAUDE.md` already exists: paste the "Modes in use" and "Project rules" sections.
+- `AGENTS.md` or `CLAUDE.md` already exists: paste the "Modes in use" and "Project rules" sections into `AGENTS.md`, and make sure `CLAUDE.md` has the `@AGENTS.md` import line.
 - `.claude\settings.json` already exists: add the `extraKnownMarketplaces`
   and `enabledPlugins` entries from the pack.
 
@@ -116,8 +122,9 @@ Same as v1:
   claude plugin install context-mode@context-mode
   ```
 
-- **Playwright MCP** for manual exploring in the browser: copy
-  `optional\.mcp.json` to the project root. Not required, since 100x
+- **Playwright MCP** for manual exploring in the browser: copy the file for
+  your agent from `optional\` (`.mcp.json` for Claude Code and Copilot,
+  `.cursor\`, `.codex\`, `.gemini\`, `opencode.json`) to the project root. Not required, since 100x
   already has `100x shots` for screen checks. Every MCP server adds its
   tool list to the context of every session.
 - **transitions.dev**: `npx skills add Jakubantalik/transitions.dev -s transitions-dev`

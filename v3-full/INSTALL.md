@@ -16,7 +16,11 @@ DevOps agrees**.
 ## A. Layer 1: the agent on your laptop
 
 Same as pack v1, plus Modern Web Guidance and without transitions.dev.
-In short, in Claude Code:
+The rules live in `AGENTS.md`, which every agent reads. The commands below
+are for Claude Code; for Codex, Cursor, GitHub Copilot, Gemini CLI, and
+OpenCode, use the tables in [`AGENT-SUPPORT.md`](../AGENT-SUPPORT.md).
+
+In Claude Code:
 
 ```
 /plugin install superpowers@claude-plugins-official
@@ -47,8 +51,10 @@ View Transitions), which Modern Web Guidance already covers. If you
 installed it from v1, remove it so the agent does not get two different
 sets of advice.
 
-Playwright MCP is already in `.mcp.json` (approve it the first time you
-open `claude` in the project folder). context-mode is optional:
+Playwright MCP is configured for every agent (`.mcp.json` for Claude Code and
+Copilot, `.cursor/mcp.json`, `.gemini/settings.json`, `.codex/config.toml`,
+`opencode.json`). Approve or trust it the first time your agent opens the
+folder. context-mode is optional (Claude Code commands shown):
 
 ```powershell
 claude plugin marketplace add mksglu/context-mode
@@ -56,13 +62,17 @@ claude plugin install context-mode@context-mode
 ```
 
 To use 100x instead of superpowers: follow pack v2's `INSTALL.md`,
-then replace the "Work order" section of `CLAUDE.md` with the v2 version.
+then replace the "Work order" section of `AGENTS.md` with the v2 version.
 
 ## B. Copy the template into the repo
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\project-name"
+powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\project-name" -Agent codex,cursor
 ```
+
+`-Agent` picks which agents get their config files: `claude`, `codex`,
+`cursor`, `copilot`, `gemini`, `opencode`, or `all` (default). On macOS/Linux:
+`bash install-pack.sh <project-folder> codex,cursor`.
 
 The script never overwrites existing files and only adds `.gitignore` lines
 that are missing. Merge skipped files by hand:
@@ -82,9 +92,10 @@ that are missing. Merge skipped files by hand:
 - **`Dockerfile` already exists:** compare it with the pack's `Dockerfile`
   (non-root, multi-stage, pinned versions, healthcheck, `version.txt`).
   `health-check.sh` needs `/healthz` and `/version.txt`.
-- **`CLAUDE.md` already exists:** paste the "Which advice wins when they
-  conflict", "Work order", "Project rules", and "Release and production"
-  sections.
+- **`AGENTS.md` or `CLAUDE.md` already exists:** paste the "Which advice
+  wins when they conflict", "Work order", "Project rules", and "Release and
+  production" sections into `AGENTS.md`, and keep the `@AGENTS.md` import line
+  in `CLAUDE.md`.
 
 Files you may need to adjust:
 
@@ -96,7 +107,7 @@ Files you may need to adjust:
 | `security/garak-rest.json` | address and format of the AI chat endpoint |
 | `renovate.json` | schedule and `timezone` (defaults: weekday nights and weekends, Asia/Jakarta) |
 | `ci/security.gitlab-ci.yml` | `LEGACY_SCAN_PATH` if the web code is not in `src` |
-| `CLAUDE.md`, `DESIGN.md` | the example project rules (UI language, date and currency format, colors) |
+| `AGENTS.md`, `DESIGN.md` | the example project rules (UI language, date and currency format, colors) |
 
 ## C. Try it on your laptop before pushing
 

@@ -16,3 +16,10 @@ gl-*.xml
 Dockerfile*
 docker-compose*.yml
 README.md
+.cursor
+.gemini
+.codex
+.claude
+opencode.json
+AGENTS.md
+CLAUDE.md

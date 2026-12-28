@@ -1,6 +1,6 @@
 flowchart TB
   subgraph L1["1 · Laptop, agent"]
-    A["Branch feat/..."] --> B["Claude Code: plan, design,<br/>Modern Web Guidance,<br/>test, code, check phone + desktop"]
+    A["Branch feat/..."] --> B["Coding agent: plan, design,<br/>Modern Web Guidance,<br/>test, code, check phone + desktop"]
   end
   subgraph L2["2 · Guard on every push, CI"]
     C["build + test"] --> D["gitleaks blocks<br/>semgrep, trivy, promptfoo,<br/>legacy-scan (advice)"]

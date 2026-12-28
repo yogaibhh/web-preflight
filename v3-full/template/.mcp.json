@@ -1,6 +1,7 @@
 {
   "mcpServers": {
     "playwright": {
+      "type": "stdio",
       "command": "npx",
       "args": [
         "-y",
@@ -8,7 +9,8 @@
         "--isolated",
         "--viewport-size=1366x768",
         "--output-dir=.playwright-mcp"
-      ]
+      ],
+      "tools": ["*"]
     }
   }
 }

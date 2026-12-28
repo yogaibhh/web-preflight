@@ -1,7 +1,8 @@
 # Web agent pack: layer 1 (agent) + layer 2 (security CI)
 
 One folder you can copy into any web project (React/PWA, GitLab). It makes
-Claude Code work in the same order in every project, and GitLab
+your coding agent (Claude Code, Codex, Cursor, Copilot, Gemini CLI, OpenCode, ...)
+work in the same order in every project, and GitLab
 automatically checks for secrets, risky code, and vulnerable libraries on
 every push.
 
@@ -11,9 +12,11 @@ every push.
 v1-basic/
 ├─ README.md               this file
 ├─ INSTALL.md              install steps for Windows PowerShell
-├─ install-pack.ps1        copies the template into a project without overwriting files
+├─ install-pack.ps1/.sh   copies the template into a project without overwriting files (pick agents with -Agent)
 ├─ template/               copied into the project root
-│  ├─ CLAUDE.md            agent work order: plan, design, code, browser check, review
+│  ├─ AGENTS.md            agent work order for every agent: plan, design, code, browser check, review
+│  ├─ CLAUDE.md            imports AGENTS.md for Claude Code
+│  ├─ .cursor/ .gemini/ .codex/ opencode.json   Playwright MCP for other agents
 │  ├─ DESIGN.md            example green visual style (#1B5E37), contrast checked to AA
 │  ├─ .mcp.json            Playwright MCP (version pinned to 0.0.88)
 │  ├─ .claude/settings.json  project plugin list: superpowers + ui-ux-pro-max
@@ -28,7 +31,10 @@ v1-basic/
    └─ TEST-RESULTS.md      what was and was not tested
 ```
 
-## Layer 1: agent (Claude Code)
+## Layer 1: agent (any coding agent)
+
+The table shows the Claude Code route. For other agents, see
+[`AGENT-SUPPORT.md`](../AGENT-SUPPORT.md).
 
 | Role | Tool | Installed in | License |
 |---|---|---|---|
@@ -39,7 +45,7 @@ v1-basic/
 | Saving context (optional) | [mksglu/context-mode](https://github.com/mksglu/context-mode) | plugin, per laptop | Elastic 2.0 |
 | Animation (optional) | [Jakubantalik/transitions.dev](https://github.com/Jakubantalik/transitions.dev) | skill, per project | mixed, see INSTALL.md |
 
-`CLAUDE.md` ties everything into one order. The most important part: the
+`AGENTS.md` ties everything into one order. The most important part: the
 agent may not say it is done before opening the app in Playwright at 1366px
 and 390px wide, clicking through the main flow, and checking console errors.
 
@@ -63,7 +69,7 @@ and 390px wide, clicking through the main flow, and checking console errors.
 ## Quick start
 
 1. Read `INSTALL.md` and run `install-pack.ps1` against your project folder.
-2. Install the plugins in Claude Code (2 commands per plugin).
+2. Install the skills in your agent (see INSTALL.md or [`AGENT-SUPPORT.md`](../AGENT-SUPPORT.md)).
 3. Add `include: - local: ci/security.gitlab-ci.yml` to the project's `.gitlab-ci.yml`.
 4. Push. If `security:secrets` is red on the first pipeline, there is an old
    secret in the git history: revoke or rotate it first.
@@ -78,4 +84,4 @@ and 390px wide, clicking through the main flow, and checking console errors.
   laptop. Its license is not pure open source (Elastic 2.0). Optional.
 - **superpowers** is strict: its test-driven-development skill can delete
   code written before the tests. Great for new features, can get in the way
-  of small fixes. CLAUDE.md already allows a short plan for small changes.
+  of small fixes. AGENTS.md already allows a short plan for small changes.

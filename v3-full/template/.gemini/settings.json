@@ -1,0 +1,17 @@
+{
+  "context": {
+    "fileName": ["AGENTS.md", "GEMINI.md"]
+  },
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.88",
+        "--isolated",
+        "--viewport-size=1366x768",
+        "--output-dir=.playwright-mcp"
+      ]
+    }
+  }
+}
