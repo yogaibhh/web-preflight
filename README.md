@@ -11,7 +11,7 @@ Your agent built a web app and it runs on localhost. This pack is what you copy 
 
 It works with Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, and any other agent that reads `AGENTS.md`.
 
-[Quick start](#quick-start) · [What you get](#what-lands-in-your-repo) · [Six layers](#the-six-layers) · [What was tested](#what-was-tested) · [Full guide](v3-full/GUIDE.md)
+[Quick start](#quick-start) · [Stay up to date](#stay-up-to-date) · [What you get](#what-lands-in-your-repo) · [Six layers](#the-six-layers) · [What was tested](#what-was-tested) · [Full guide](v3-full/GUIDE.md)
 
 ## Quick start
 
@@ -61,6 +61,27 @@ claude plugin install modern-web-guidance@googlechrome
 > The pipeline only builds, tests, and scans until you set the `DEPLOY_TARGET` variable, so you can try it in a company repo without deploying anything. To turn the deploy on: [GitHub](v3-full/INSTALL.md#deploy-from-github) or [GitLab](v3-full/GUIDE.md#14-coolify-or-dokploy-personal-projects).
 
 From here, [GUIDE.md](v3-full/GUIDE.md) walks you from the first branch to production and back again if a release goes wrong.
+
+## Stay up to date
+
+The pack keeps changing. What is new is in the [changelog](CHANGELOG.md), what comes next in the [roadmap](ROADMAP.md). To bring the changes into your project, commit your work, then run this in the folder where you cloned the pack:
+
+```bash
+git pull
+node update.mjs path/to/my-app --dry-run
+node update.mjs path/to/my-app
+```
+
+The first `update.mjs` only shows what would change. The second one does it:
+
+| Your file | What happens |
+|---|---|
+| You never changed it | It is replaced with the new version |
+| You changed it | The pack's changes are merged into it. If you both changed the same lines, both versions stay in the file until you pick one |
+| `DESIGN.md`, `prompts/`, the project rules in `AGENTS.md` | They stay yours. You are told when the pack's version changed |
+| You deleted it | It does not come back |
+
+Nothing is committed for you. Read `git diff`, then commit the update together with `.web-preflight.json`, which remembers the version you are on.
 
 ## What lands in your repo
 
@@ -116,13 +137,13 @@ Layers 1 and 2 are fine in any repo. Layers 3 to 6 touch servers, registries, an
 
 ## What was tested
 
-Every push to this repo tests the installers on Linux and Windows, then runs the GitHub pipeline on a new Vite app and its deploy against a fake Coolify. One real app was built with the pack, [Cek Dulu](https://github.com/yogaibhh/cek-dulu-pesan). It passes the pipeline but has not been deployed.
+Every push to this repo tests the installers and the update on Linux and Windows, then runs the GitHub pipeline on a new Vite app and its deploy against a fake Coolify. One real app was built with the pack, [Cek Dulu](https://github.com/yogaibhh/cek-dulu-pesan). It passes the pipeline but has not been deployed.
 
 | Tested | Not tested yet |
 |---|---|
 | Planted secrets, risky code, and vulnerable libraries are caught | A real GitLab Runner and its merge request widgets |
 | GitHub Actions, up to a running Docker image | promptfoo with a real API key |
-| Install scripts on Linux and Windows | Coolify and Dokploy servers, only fake ones so far |
+| Installing on Linux and Windows, and updating from every earlier version | Coolify and Dokploy servers, only fake ones so far |
 | Agent configs load in Claude Code, Codex, Copilot, Gemini CLI, OpenCode | Cursor, and agents doing a full task by these rules |
 | ZAP, nuclei, and garak against local containers | CrowdSec blocking, Langfuse running, Telegram alerts |
 

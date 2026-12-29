@@ -20,6 +20,7 @@ v3-full/
 ├─ GUIDE.md                 workflow from branch to production (read this first)
 ├─ INSTALL.md               install per layer, Windows PowerShell
 ├─ install-pack.ps1/.sh     copies the template into a repo without overwriting files (pick agents with -Agent, extras with -Api, -Ai, -Ci)
+├─ ../update.mjs            brings an installed project up to date, see INSTALL.md section D
 ├─ diagram/                 flow.mmd, flow.svg, flow.png
 ├─ template/                copied into the app repo root
 │  ├─ AGENTS.md             layer 1: rules for every coding agent

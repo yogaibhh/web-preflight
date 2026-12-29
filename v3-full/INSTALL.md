@@ -268,6 +268,27 @@ curl.exe http://127.0.0.1:8080/config.js        # the API_URL from above
 docker compose down
 ```
 
-## D. Next
+## D. Update later
+
+From the root of the pack, with your project's work committed:
+
+```powershell
+git pull
+node update.mjs "C:\work\project-name" --dry-run   # only shows what would change
+node update.mjs "C:\work\project-name"
+```
+
+This also brings in new files for the parts you use: a project with the GitHub
+pipeline gets new files under `.github/`, not the GitLab ones. For a part you left
+out at first, run `install-pack` again with `-Api`, `-Ai`, or `-Ci`.
+
+If a file ends up with `<<<<<<< yours` in it, you and the pack changed the same
+lines. Keep the lines you want and remove the markers. Until then the update does not
+run again, and a workflow file with markers in it does not run either.
+
+The table in the [main README](../README.md#stay-up-to-date) shows which files are
+replaced, merged, or left alone.
+
+## E. Next
 
 Follow `GUIDE.md` from section 1 (set up the project) to 5 (release).

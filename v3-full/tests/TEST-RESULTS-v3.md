@@ -172,8 +172,8 @@ stopped at 1.30.6, and `apk upgrade` does not update nginx in this image. The
 template now uses the new name with 1.30.9, in `Dockerfile` and in the
 stable-branch rule in `renovate.json`.
 
-If your project already uses this pack, change both files by hand. Do not count
-on Renovate to switch the name for you.
+A project that already uses this pack gets both changes from `update.mjs`. Do not
+count on Renovate to switch the name for you.
 
 Not tested: the GitLab pipeline on a real Runner, and a deploy to a server.
 
@@ -238,3 +238,26 @@ faults were tried on a laptop without Docker, with a small script in place of th
 
 Not tested: a real Coolify or Dokploy server, `ghcr.io`, and the environment rules
 and the Run workflow button on GitHub.
+
+## Updating a project (29 Dec 2026)
+
+`update.mjs` compares three versions of each file: the one the project started from,
+the project's own, and the newest in the pack. It runs git's three-way merge on files
+that both sides changed.
+
+`tests/update.test.mjs` runs on every push to this repo:
+
+| Check | Result |
+|---|---|
+| A project from every earlier commit of the v3 template, updated to the newest | The same files a new install gets, and a second run changes nothing |
+| Unchanged, changed, deleted, and own files, a real conflict, Windows line endings | Each handled as the main README says |
+| `DESIGN.md`, `prompts/`, and the project rules in `AGENTS.md` | Not touched, also when they still look like the starter |
+| Uncommitted changes, a project without git, a ZIP or a shallow clone of the pack | Refused with the reason, nothing written |
+| Seven faults put in on purpose, such as skipping the check for uncommitted changes | All caught |
+
+Also tried on a copy of Cek Dulu, which was installed before this command existed and
+then edited. Four files were replaced, `AGENTS.md` was merged without a conflict, and its
+own rules stayed. It wrote its own GitHub pipeline before the pack had one, so those three
+files were left alone and reported.
+
+Not tested: macOS.
