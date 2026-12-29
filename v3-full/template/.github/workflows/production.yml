@@ -1,0 +1,73 @@
+# Puts a version that already ran on staging into production. It only starts by hand:
+#
+#   Actions > Production > Run workflow > "Use workflow from": the tag, like v1.3.0
+#
+# Rollback is the same button with an older tag. Nothing is rebuilt: the image is the
+# one that was checked and deployed to staging for the commit behind the tag.
+# Setup: "Deploy from GitHub" in the pack's INSTALL.md.
+
+name: Production
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time, and never stopped halfway.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  production:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the tag
+        run: |
+          if [ "$GITHUB_REF_TYPE" != tag ] || ! [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=Production::'$GITHUB_REF_NAME' is not a version tag. Run the workflow again and pick a tag like v1.3.0."
+            exit 1
+          fi
+          # The commit behind the tag, also when the tag has its own message.
+          echo "COMMIT=$(git rev-parse 'HEAD^{commit}')" >> "$GITHUB_ENV"
+      - name: Give the staging image its version tag
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          image="$REGISTRY/${GITHUB_REPOSITORY,,}"
+          docker login "$REGISTRY" --username "$GITHUB_ACTOR" --password-stdin <<< "$REGISTRY_TOKEN"
+          if ! docker pull "$image:$COMMIT"; then
+            echo "::error title=Production::There is no image for $GITHUB_REF_NAME ($COMMIT). Tag a commit whose staging job is green."
+            exit 1
+          fi
+          docker tag "$image:$COMMIT" "$image:$GITHUB_REF_NAME"
+          docker push "$image:$GITHUB_REF_NAME"
+          echo "IMAGE_REF=$image:$GITHUB_REF_NAME" >> "$GITHUB_ENV"
+      - name: Deploy to production
+        env:
+          DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET }}
+          COOLIFY_URL: ${{ vars.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_APP_UUID_PRODUCTION: ${{ vars.COOLIFY_APP_UUID_PRODUCTION }}
+          DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_APP_ID_PRODUCTION: ${{ vars.DOKPLOY_APP_ID_PRODUCTION }}
+        run: sh .github/scripts/deploy.sh production "$IMAGE_REF"
+      - name: Wait until this version is live
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: sh .github/scripts/health-check.sh "$PRODUCTION_URL" "$COMMIT" 300

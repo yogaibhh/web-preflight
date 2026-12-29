@@ -203,3 +203,38 @@ From now on `.github/workflows/test.yml` tests this on every push:
 Not tested: `prompt` with a real API key (it only ran without one), the branch
 rule on GitHub, Renovate with the new file patterns on a real repo, and still the
 GitLab pipeline on a real Runner and a deploy to a server.
+
+## Deploy from GitHub Actions (28 Dec 2026)
+
+GitHub got the two deploys that GitLab already had: staging after every push to
+`main`, and production by hand on a `vX.Y.Z` tag (`production.yml`). Both hosts use
+the same `deploy.sh` and `health-check.sh`.
+
+Reading Coolify's source (v4.7.13) showed two ways in which the old `deploy.sh`
+took an answer of 200 for a deploy that never started. Both are fixed, for GitLab too:
+
+| Coolify answers 200 when | Before | Now |
+|---|---|---|
+| An older deployment of the same app is still running. Without `force=true` it skips the new one | Red after 5 minutes, without a reason | `force=true`, so it waits its turn. An image app is not rebuilt |
+| The token may not deploy this app | The same | Red at once, with Coolify's message |
+
+`tests/test-deploy.sh` runs the real steps of both workflows. The registry is local,
+and `tests/fake-deploy-server.py` answers like Coolify and Dokploy and starts the image
+it is told to deploy:
+
+| Check | Result |
+|---|---|
+| Two pushes in a row | Staging serves each new commit |
+| Release `v1.0.0`, then `v1.1.0` (a tag with a message), then `v1.0.0` again | Production follows each time, staging does not move |
+| Production started on a branch, on a tag like `nightly`, or on a commit that was never on staging | Refused |
+| Wrong token, missing token, app the token may not deploy, old version that stays up | Red, with the reason. Production keeps running |
+| The same release through Dokploy | Passed |
+| Six faults put in on purpose, such as a forgotten variable or no `force=true` | All caught |
+| Both workflows against GitHub's published schema | Valid |
+
+The test runs with real Docker on GitHub Actions, on every push to this repo. The six
+faults were tried on a laptop without Docker, with a small script in place of the
+`docker` command.
+
+Not tested: a real Coolify or Dokploy server, `ghcr.io`, and the environment rules
+and the Run workflow button on GitHub.

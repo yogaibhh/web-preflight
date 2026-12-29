@@ -100,8 +100,8 @@ installed, limit output yourself (`| tail -50`, filter errors only).
 ## Release and production (pack v3)
 
 - The release flow is in `GUIDE.md`. The agent does not create release tags,
-  does not deploy, and does not press manual jobs in the pipeline. That is
-  the owner's job.
+  does not deploy, and does not start manual jobs or the Production workflow.
+  That is the owner's job.
 - Do not change `ci/`, `.github/`, `Dockerfile`, `nginx/`, or `renovate.json`
   unless asked. If they need changes, explain why in the plan.
 - `VITE_*` variables end up in browser JavaScript and are publicly readable.

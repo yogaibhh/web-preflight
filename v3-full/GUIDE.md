@@ -4,10 +4,10 @@ This guide is meant to be followed step by step. Its order matches the
 real work order: set up the project once, then repeat the daily cycle
 (branch, MR, merge, staging), and release to production with a tag.
 
-> **On GitHub?** Sections 1.2 to 1.5 and 3 to 6 describe GitLab. For GitHub, set up
-> the pipeline as in [INSTALL.md](INSTALL.md#github-actions). The daily cycle in
-> section 2 is the same up to the merge, with pull requests instead of MRs. After
-> it, nothing is deployed for you.
+> **On GitHub?** Replace sections 1.2 to 1.5 with [GitHub Actions](INSTALL.md#github-actions)
+> and [Deploy from GitHub](INSTALL.md#deploy-from-github) in `INSTALL.md`. The rest works
+> the same, with pull requests instead of MRs. Where GitHub differs, the section says so.
+> The attack tests on staging (`staging-test:*`) are only on GitLab.
 
 > **Company projects:** layers 1 (agent) and 2 (security CI) can be used
 > right away. Layers 3 to 6 (Renovate, attack tests on staging, deploy,
@@ -130,7 +130,9 @@ Create two apps of type **Docker Image**: one for staging, one for production.
 - Server secrets (if there is a backend) go in the app's panel, not in the repo.
 
 Note each app's UUID (Coolify) or Application ID (Dokploy), and create an
-API token. For Coolify: Keys & Tokens > API tokens. For Dokploy: create an
+API token. For Coolify: turn on **API access** in Settings > Advanced, then create
+one under Keys & Tokens > API tokens with `write` and `deploy`. If you fill in
+**Allowed IPs** there, the runner's address must be in it. For Dokploy: create an
 API key in the profile settings (API section). Give the token the fewest
 rights possible.
 
@@ -242,6 +244,8 @@ built and staging is not touched. The deploy job **waits until
 `STAGING_URL/version.txt` shows this commit**. If the version has not changed within 5 minutes, the job turns red. So
 green means the new version is really live, not just "deploy command sent".
 
+On GitHub this is the `staging` job, and it does the same.
+
 ---
 
 ## 3. Environments: local, staging, production
@@ -338,6 +342,9 @@ green. Otherwise `image:promote` fails with "Image ... does not exist yet".
 4. The job waits until `PRODUCTION_URL/version.txt` shows this commit.
    Green = the new version is live.
 
+On GitHub: Actions > **Production** > Run workflow, choose tag `v1.3.0` under "Use
+workflow from", and run it. The tag alone starts nothing.
+
 ### 5.4 After the deploy
 
 - Open the production app and try the main flow once.
@@ -354,7 +361,9 @@ Operate > Environments > **production**. In the deployment list, find the
 previous healthy version and press **Re-deploy**. That old job installs its
 old image again and waits until it is live. No rebuild.
 
-If GitLab is unreachable: in the Coolify/Dokploy panel, change the
+On GitHub: run the **Production** workflow again and choose the older tag.
+
+If GitLab or GitHub is unreachable: in the Coolify/Dokploy panel, change the
 production app's image tag to the old version and press Deploy.
 
 ### 6.2 Database: what makes rollback safe

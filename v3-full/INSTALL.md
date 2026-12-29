@@ -10,7 +10,7 @@ DevOps agrees**.
 | 2. Security CI | gitleaks, semgrep, trivy, promptfoo, legacy-scan | repo (`.github/workflows/pipeline.yml` or `ci/security.gitlab-ci.yml`) | section B |
 | 3. Maintenance | Renovate | `renovate.json` in the repo + a separate GitLab project, or the Renovate app on GitHub | `renovate-runner/README.md` |
 | 4. Staging tests (GitLab only) | ZAP, nuclei, garak | repo (`ci/staging-tests.gitlab-ci.yml`) | `GUIDE.md` 5.1 |
-| 5. Deploy (GitLab only) | Dockerfile, nginx, Coolify/Dokploy | repo + Coolify/Dokploy panel | `GUIDE.md` 1.4, 5 |
+| 5. Deploy | Dockerfile, nginx, Coolify/Dokploy | repo + Coolify/Dokploy panel | GitLab: `GUIDE.md` 1.4, 5. GitHub: [Deploy from GitHub](#deploy-from-github) |
 | 6. Production | CrowdSec, Uptime Kuma, Langfuse | server | `server/README.md` |
 
 ## A. Layer 1: the agent on your laptop
@@ -80,7 +80,7 @@ The script only copies what the project needs. The rest is asked for:
 |---|---|---|
 | `-Api` | `--api` | `public/config.js`, `.env.example`, `Dockerfile.api` |
 | `-Ai` | `--ai` | `promptfooconfig.yaml`, `prompts/`, and on GitLab `security/garak-rest.json` |
-| `-Ci github` | `--ci github` | `.github/`: the pipeline and the pull request checklist |
+| `-Ci github` | `--ci github` | `.github/`: the pipeline, the Production button, and the pull request checklist |
 | `-Ci gitlab` | `--ci gitlab` | `.gitlab-ci.yml`, `ci/`, `.gitlab/`, `security/zap-rules.tsv` |
 
 Without `-Ci`, the script looks at the project's `origin`: GitHub Actions for a
@@ -129,7 +129,8 @@ Files you may need to adjust:
 `.github/workflows/pipeline.yml` runs on every pull request and on every push to
 `main` or `master`. It uses the same tools and versions as the GitLab jobs, then
 builds the Docker image, starts it the way production does, and checks what it
-serves. It does not deploy and does not publish the image.
+serves. Until you follow [Deploy from GitHub](#deploy-from-github), it does not
+deploy and does not publish the image.
 
 Findings from semgrep, trivy, legacy-scan, and promptfoo show up as warnings on
 the run. To stop a merge on the rest, add a rule once: Settings > Rules >
@@ -142,6 +143,68 @@ Settings > Secrets and variables > Actions. Each run then costs money.
 
 For layer 3, install the [Renovate app](https://github.com/apps/renovate) on the
 repo. It reads the same `renovate.json`.
+
+### Deploy from GitHub
+
+After this, every push to `main` that passes the checks goes to staging. Production
+is a button you press on a version tag. Both run the image that the checks ran on,
+from the GitHub Container Registry (`ghcr.io`).
+
+**1. In Coolify**
+
+- Create two apps of type **Docker Image**, one for staging and one for production.
+  Image: `ghcr.io/<owner>/<repo>` in lower case, tag `latest`. Port: `8080`. Health
+  check path: `/healthz`. Give each its domain and, if the app calls an API, its own
+  `API_URL`. Do not press Deploy, there is no image yet.
+- The first image on `ghcr.io` is private. Let the server read it: Servers > your
+  server > Registries > Log in > GHCR, with your GitHub name and a classic token that
+  only has `read:packages`.
+- Settings > Advanced: turn on **API access**. Leave **Allowed IPs** empty, because
+  GitHub's runners have no fixed address.
+- Keys & Tokens > API tokens: create a token with `write` and `deploy`, limited to
+  the project that holds these two apps.
+
+**2. On GitHub, Settings > Environments**
+
+| Environment | Deployment branches and tags | Environment secret |
+|---|---|---|
+| `staging` | branch `main` | `COOLIFY_TOKEN` |
+| `production` | tag `v*` | `COOLIFY_TOKEN` |
+
+The token goes here and not under the repository secrets, because a workflow on any
+branch can read those. For a second pair of eyes, add **Required reviewers** to
+`production`. In a private repo, environment secrets need GitHub Pro or Team, and
+required reviewers need Enterprise. Without them, use a repository secret and only
+give write access to people who may deploy.
+
+**3. On GitHub, Settings > Secrets and variables > Actions > Variables**
+
+| Variable | Example |
+|---|---|
+| `STAGING_URL` | `https://staging.yourdomain.com` |
+| `PRODUCTION_URL` | `https://app.yourdomain.com` |
+| `COOLIFY_URL` | `https://coolify.yourdomain.com` |
+| `COOLIFY_APP_UUID_STAGING` | the last part of the staging app's address in Coolify |
+| `COOLIFY_APP_UUID_PRODUCTION` | the same for the production app |
+| `DEPLOY_TARGET` | `coolify`. Add this one last, it turns the deploy on |
+
+For Dokploy, set `DEPLOY_TARGET` to `dokploy` and use `DOKPLOY_URL`,
+`DOKPLOY_APP_ID_STAGING`, `DOKPLOY_APP_ID_PRODUCTION`, and the secret
+`DOKPLOY_API_KEY`.
+
+**4. Try it**
+
+Push to `main`. The `staging` job is green once `STAGING_URL/version.txt` shows this
+commit, and red if that takes longer than 5 minutes. Then release it:
+
+```powershell
+git tag -a v0.1.0 -m "First release"
+git push origin v0.1.0
+```
+
+Open Actions > **Production** > Run workflow, choose the tag under "Use workflow
+from", and run it. To roll back, do the same with an older tag. The button is there
+once `production.yml` is on `main`, and it works for tags made after that.
 
 ### API address per environment
 

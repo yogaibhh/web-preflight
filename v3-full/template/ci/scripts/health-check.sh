@@ -1,7 +1,7 @@
 #!/bin/sh
 # =====================================================================
 # Wait until the app is healthy AND the version it serves matches this commit.
-#   sh ci/scripts/health-check.sh <base-url> <git-sha> [timeout-seconds]
+#   sh health-check.sh <base-url> <git-sha> [timeout-seconds]
 # Fails if the version has not changed within the timeout, so the pipeline
 # never reports success while the old version is still running.
 # =====================================================================

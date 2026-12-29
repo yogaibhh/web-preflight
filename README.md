@@ -7,7 +7,7 @@
 </picture>
 </p>
 
-Your agent built a web app and it runs on localhost. This pack is what you copy into that repo next: rules the agent has to follow, a GitLab pipeline that stops leaked secrets, and a deploy that only turns green once the new version is really live.
+Your agent built a web app and it runs on localhost. This pack is what you copy into that repo next: rules the agent has to follow, a pipeline for GitHub or GitLab that stops leaked secrets, and a deploy that only turns green once the new version is really live.
 
 It works with Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, and any other agent that reads `AGENTS.md`.
 
@@ -58,7 +58,7 @@ claude plugin install modern-web-guidance@googlechrome
 **4. Push** and watch the first pipeline.
 
 > [!TIP]
-> The GitHub pipeline never deploys. The GitLab one only builds, tests, and scans until you set the `DEPLOY_TARGET` variable. You can try both in a company repo without deploying anything.
+> The pipeline only builds, tests, and scans until you set the `DEPLOY_TARGET` variable, so you can try it in a company repo without deploying anything. To turn the deploy on: [GitHub](v3-full/INSTALL.md#deploy-from-github) or [GitLab](v3-full/GUIDE.md#14-coolify-or-dokploy-personal-projects).
 
 From here, [GUIDE.md](v3-full/GUIDE.md) walks you from the first branch to production and back again if a release goes wrong.
 
@@ -68,7 +68,7 @@ From here, [GUIDE.md](v3-full/GUIDE.md) walks you from the first branch to produ
 my-app/
 ├─ AGENTS.md              how the agent works: plan, design, test, code, look, review
 ├─ DESIGN.md              the only source of colors, type, and spacing
-├─ .github/workflows/     the pipeline on GitHub, or
+├─ .github/               the pipeline on GitHub, with staging and a Production button, or
 ├─ .gitlab-ci.yml, ci/    the pipeline on GitLab, with deploy and staging tests
 ├─ Dockerfile             non-root nginx, pinned versions
 ├─ nginx/                 security headers, API address per environment
@@ -82,7 +82,7 @@ What happens when a check finds something:
 |---|---|
 | Leaked secret (gitleaks) | **Stops** the merge, the image, and the staging deploy |
 | Lint, tests, or build fail | **Stops** the merge, the image, and the staging deploy |
-| The image does not start or serves the wrong headers (GitHub only) | **Stops** the merge |
+| The image does not start or serves the wrong headers (GitHub only) | **Stops** the merge and the staging deploy |
 | Risky code (semgrep), vulnerable libraries (trivy) | Warns, until you switch it to block |
 | Weak AI prompts (promptfoo), old web patterns (legacy-scan) | Warns |
 
@@ -98,7 +98,7 @@ Take only the layers you need. The attack tests need a staging app, which layer 
 | 2 | **Checks** on every push | [gitleaks](https://github.com/gitleaks/gitleaks), [semgrep](https://github.com/semgrep/semgrep), [trivy](https://github.com/aquasecurity/trivy), [promptfoo](https://github.com/promptfoo/promptfoo) | [Install](v3-full/INSTALL.md#b-copy-the-template-into-the-repo) |
 | 3 | **Updates** as merge requests | [Renovate](https://github.com/renovatebot/renovate) | [Runner](v3-full/renovate-runner/README.md) |
 | 4 | **Attack tests** on staging | [ZAP](https://github.com/zaproxy/zaproxy), [nuclei](https://github.com/projectdiscovery/nuclei), [garak](https://github.com/NVIDIA/garak) | [Guide](v3-full/GUIDE.md#51-pre-release-checks) |
-| 5 | **Deploy** and rollback | Docker, [Coolify](https://github.com/coollabsio/coolify) or [Dokploy](https://github.com/Dokploy/dokploy) | [Guide](v3-full/GUIDE.md#14-coolify-or-dokploy-personal-projects) |
+| 5 | **Deploy** and rollback | Docker, [Coolify](https://github.com/coollabsio/coolify) or [Dokploy](https://github.com/Dokploy/dokploy) | [GitHub](v3-full/INSTALL.md#deploy-from-github), [GitLab](v3-full/GUIDE.md#14-coolify-or-dokploy-personal-projects) |
 | 6 | **Production** watch | [CrowdSec](https://github.com/crowdsecurity/crowdsec), [Uptime Kuma](https://github.com/louislam/uptime-kuma), [Langfuse](https://github.com/langfuse/langfuse) | [Servers](v3-full/server/README.md) |
 
 Layers 1 and 2 are fine in any repo. Layers 3 to 6 touch servers, registries, and staging, so in a company repo ask your DevOps team first.
@@ -108,21 +108,21 @@ Layers 1 and 2 are fine in any repo. Layers 3 to 6 touch servers, registries, an
 
 ## Does it fit your app?
 
-**Yes** if it is a React or Vite app that builds to static files and has a `package-lock.json`. On GitLab you get all six layers. On GitHub you get the agent rules, the checks, and the updates (layers 1 to 3).
+**Yes** if it is a React or Vite app that builds to static files and has a `package-lock.json`. On GitLab you get all six layers. On GitHub you get all but the attack tests on staging (layer 4).
 
 **Partly** if there is a backend. `Dockerfile.api` for FastAPI is included, but the pipeline does not build, test, or deploy it yet.
 
-**Not yet** for Next.js with server rendering, or for deploys and staging attack tests from GitHub Actions.
+**Not yet** for Next.js with server rendering, or for the attack tests from GitHub Actions.
 
 ## What was tested
 
-Every push to this repo tests the installers on Linux and Windows, then runs the GitHub pipeline on a new Vite app. One real app was built with the pack, [Cek Dulu](https://github.com/yogaibhh/cek-dulu-pesan). It passes the pipeline but has not been deployed.
+Every push to this repo tests the installers on Linux and Windows, then runs the GitHub pipeline on a new Vite app and its deploy against a fake Coolify. One real app was built with the pack, [Cek Dulu](https://github.com/yogaibhh/cek-dulu-pesan). It passes the pipeline but has not been deployed.
 
 | Tested | Not tested yet |
 |---|---|
 | Planted secrets, risky code, and vulnerable libraries are caught | A real GitLab Runner and its merge request widgets |
 | GitHub Actions, up to a running Docker image | promptfoo with a real API key |
-| Install scripts on Linux and Windows | Coolify and Dokploy servers, only mock APIs so far |
+| Install scripts on Linux and Windows | Coolify and Dokploy servers, only fake ones so far |
 | Agent configs load in Claude Code, Codex, Copilot, Gemini CLI, OpenCode | Cursor, and agents doing a full task by these rules |
 | ZAP, nuclei, and garak against local containers | CrowdSec blocking, Langfuse running, Telegram alerts |
 

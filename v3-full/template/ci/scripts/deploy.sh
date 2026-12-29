@@ -1,18 +1,18 @@
 #!/bin/sh
 # =====================================================================
 # Deploy an image to Coolify or Dokploy through their API.
-#   sh ci/scripts/deploy.sh <staging|production> <image:tag>
+#   sh deploy.sh <staging|production> <image:tag>
 #
-# Required CI/CD variables (Settings > CI/CD > Variables,
-# tick Masked and Protected for tokens):
+# Reads these from the environment. GitLab passes its CI/CD variables along,
+# on GitHub the workflow lists them under `env:`.
 #   DEPLOY_TARGET            coolify | dokploy
 #   Coolify:  COOLIFY_URL, COOLIFY_TOKEN,
 #             COOLIFY_APP_UUID_STAGING, COOLIFY_APP_UUID_PRODUCTION
 #   Dokploy:  DOKPLOY_URL, DOKPLOY_API_KEY,
 #             DOKPLOY_APP_ID_STAGING, DOKPLOY_APP_ID_PRODUCTION
 #
-# The app in Coolify/Dokploy must be of type "Docker Image" and pull from
-# the GitLab Container Registry (enter the registry credentials in the panel).
+# The app in Coolify/Dokploy must be of type "Docker Image". For a private image,
+# the server needs a login for the registry (GitLab Container Registry or ghcr.io).
 # =====================================================================
 set -eu
 
@@ -25,7 +25,7 @@ IMAGE_TAG="${IMAGE_REF##*:}"
 SUFFIX=$(echo "$ENVIRONMENT" | tr '[:lower:]' '[:upper:]')
 
 get_var() { eval "printf '%s' \"\${$1:-}\""; }
-require() { v=$(get_var "$1"); [ -n "$v" ] || { echo "Variable $1 is not set in CI/CD Variables" >&2; exit 2; }; printf '%s' "$v"; }
+require() { v=$(get_var "$1"); [ -n "$v" ] || { echo "Variable $1 is not set. Add it to the CI/CD variables of this repo." >&2; exit 2; }; printf '%s' "$v"; }
 
 call() { # method url data header...
   method=$1; url=$2; data=$3; shift 3
@@ -43,7 +43,12 @@ case "${DEPLOY_TARGET:-}" in
     call PATCH "$URL/api/v1/applications/$APP" \
       "{\"docker_registry_image_name\":\"$IMAGE_NAME\",\"docker_registry_image_tag\":\"$IMAGE_TAG\"}" \
       -H "Authorization: Bearer $TOKEN"
-    call POST "$URL/api/v1/deploy?uuid=$APP&force=false" "" -H "Authorization: Bearer $TOKEN"
+    # force=true: without it, Coolify answers 200 but skips this version while an
+    # older deployment of the same app is still running. Nothing is rebuilt.
+    call POST "$URL/api/v1/deploy?uuid=$APP&force=true" "" -H "Authorization: Bearer $TOKEN"
+    # A refused deployment is also a 200, but then there is no deployment_uuid.
+    grep -q '"deployment_uuid" *: *"' /tmp/response.json || {
+      echo "Coolify did not start a deployment:" >&2; head -c 500 /tmp/response.json >&2; echo >&2; exit 1; }
     ;;
   dokploy)
     URL=$(require DOKPLOY_URL); KEY=$(require DOKPLOY_API_KEY); APP=$(require "DOKPLOY_APP_ID_$SUFFIX")
