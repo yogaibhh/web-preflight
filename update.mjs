@@ -290,7 +290,8 @@ function main(args) {
   }
   const project = resolve(folders[0]);
   if (!existsSync(project)) throw new Stop(`Project folder not found: ${project}`);
-  if (resolve(gitOrNull(PACK, "rev-parse", "--show-toplevel") ?? "/") !== resolve(PACK)) {
+  // Empty at the top of a clone. Do not compare paths: Windows has two names for one folder (RUNNER~1).
+  if (gitOrNull(PACK, "rev-parse", "--show-prefix") !== "") {
     throw new Stop("The update compares versions of the pack, so it needs a git clone and not a ZIP:\n  git clone https://github.com/yogaibhh/web-preflight.git");
   }
 
