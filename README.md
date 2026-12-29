@@ -3,7 +3,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset=".github/assets/banner-narrow-dark.svg">
   <source media="(max-width: 600px)" srcset=".github/assets/banner-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-wide-dark.svg">
-  <img src=".github/assets/banner-wide-light.svg" width="100%" alt="vibecode-ready2prod: rules, checks and deploys for the web app your AI agent wrote. A commit travels from the agent through checks, image, staging and tag to production. A commit with a leaked secret is stopped at the checks.">
+  <img src=".github/assets/banner-wide-light.svg" width="100%" alt="web-preflight: rules, checks and deploys for the web app your AI agent wrote. A commit travels from the agent through checks, image, staging and tag to production. A commit with a leaked secret is stopped at the checks.">
 </picture>
 </p>
 
@@ -21,15 +21,15 @@ You need Git, Node 22 or newer, a project on GitHub or GitLab, and a coding agen
 
 ```powershell
 # Windows
-git clone https://github.com/yogaibhh/vibecode-ready2prod.git
-cd vibecode-ready2prod\v3-full
+git clone https://github.com/yogaibhh/web-preflight.git
+cd web-preflight\v3-full
 powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\my-app" -Agent claude
 ```
 
 ```bash
 # macOS, Linux
-git clone https://github.com/yogaibhh/vibecode-ready2prod.git
-cd vibecode-ready2prod/v3-full
+git clone https://github.com/yogaibhh/web-preflight.git
+cd web-preflight/v3-full
 bash install-pack.sh ~/work/my-app claude
 ```
 

@@ -27,7 +27,7 @@ Use the script that comes with the pack. It **never overwrites** existing
 files, and only adds `.gitignore` lines that are not there yet.
 
 ```powershell
-cd C:\Users\you\Downloads\vibecode-ready2prod\v1-basic
+cd C:\Users\you\Downloads\web-preflight\v1-basic
 powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\project-name" -Agent claude
 ```
 

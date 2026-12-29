@@ -59,7 +59,7 @@ section.
 6. **Light, dark, or both?** If both, add a dark value for every color.
 
 A filled-in example, for a public service app:
-https://github.com/yogaibhh/vibecode-ready2prod/blob/main/examples/DESIGN-public-service.md
+https://github.com/yogaibhh/web-preflight/blob/main/examples/DESIGN-public-service.md
 Do not copy its colors. They belong to that app.
 
 ## Rules that stay, whatever the style

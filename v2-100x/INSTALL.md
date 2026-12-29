@@ -86,7 +86,7 @@ turns on automatically. The judge must be a different model from the builder.
 ## 5. Copy the template into the project
 
 ```powershell
-cd C:\Users\you\Downloads\vibecode-ready2prod\v2-100x
+cd C:\Users\you\Downloads\web-preflight\v2-100x
 powershell -ExecutionPolicy Bypass -File .\install-pack.ps1 -Project "C:\work\project-name" -Agent claude
 ```
 

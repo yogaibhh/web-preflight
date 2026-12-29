@@ -10,7 +10,7 @@ from pathlib import Path
 from glyphs import text
 
 OUT = Path(__file__).resolve().parent.parent
-TITLE = "vibecode-ready2prod"
+TITLE = "web-preflight"
 TAGLINE = {"wide": ["Rules, checks and deploys for the web app your AI agent wrote."],
            "narrow": ["Rules, checks and deploys for the", "web app your AI agent wrote."]}
 STOPS = [("Agent", "plans, tests, looks", "in a real browser"),
@@ -19,7 +19,7 @@ STOPS = [("Agent", "plans, tests, looks", "in a real browser"),
          ("Staging", "deployed", "on every merge"),
          ("Tag", "you name", "the version"),
          ("Production", "you press", "the button")]
-ALT = ("vibecode-ready2prod: rules, checks and deploys for the web app your AI agent wrote. "
+ALT = ("web-preflight: rules, checks and deploys for the web app your AI agent wrote. "
        "A commit travels from the agent through checks, image, staging and tag to production. "
        "A commit with a leaked secret is stopped at the checks.")
 THEMES = {
