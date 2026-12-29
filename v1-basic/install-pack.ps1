@@ -127,3 +127,4 @@ if ($hasGitHub) {
 }
 Write-Host "Next: fill in DESIGN.md and the project rules in AGENTS.md, both are only a start." -ForegroundColor Cyan
 Write-Host "Then install the skills for your agent, see AGENT-SUPPORT.md in the repo root." -ForegroundColor Cyan
+Write-Host "To get later changes of the pack: git pull, then node update.mjs <project-folder>, both in the repo root."

@@ -111,3 +111,4 @@ if [ -d "$TEMPLATE/.github" ]; then
 fi
 echo "Next: fill in DESIGN.md and the project rules in AGENTS.md, both are only a start."
 echo "Then install the skills for your agent, see AGENT-SUPPORT.md in the repo root."
+echo "To get later changes of the pack: git pull, then node update.mjs <project-folder>, both in the repo root."
