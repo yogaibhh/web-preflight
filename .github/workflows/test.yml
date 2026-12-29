@@ -37,10 +37,10 @@ jobs:
             cmp "$v/install-pack.sh" v3-full/install-pack.sh
             cmp "$v/install-pack.ps1" v3-full/install-pack.ps1
           done
-      - name: The deploy scripts are the same on GitLab and GitHub
+      - name: The shared scripts are the same on GitLab and GitHub
         shell: bash
         run: |
-          for f in deploy.sh health-check.sh; do
+          for f in deploy.sh health-check.sh lighthouse-report.mjs; do
             cmp "v3-full/template/ci/scripts/$f" "v3-full/template/.github/scripts/$f"
           done
 
@@ -70,6 +70,7 @@ jobs:
         jobs:
           - app image
           - secrets code
+          - workflows unused
           - dependencies modern-web prompt
     runs-on: ubuntu-24.04
     timeout-minutes: 15

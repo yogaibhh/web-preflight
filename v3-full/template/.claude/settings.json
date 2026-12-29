@@ -19,6 +19,7 @@
     "modern-web-guidance@googlechrome": true
   },
   "enabledMcpjsonServers": [
-    "playwright"
+    "playwright",
+    "context7"
   ]
 }

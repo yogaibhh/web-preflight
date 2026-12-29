@@ -8,8 +8,8 @@ Layer 1 has three parts:
 
 1. **Rules:** `AGENTS.md`, one file every agent reads (directly or through a
    small pointer file). Edit the rules there only.
-2. **Browser checks:** the Playwright MCP server, configured in each agent's
-   own file format.
+2. **MCP servers:** Playwright for browser checks and Context7 for library docs,
+   configured in each agent's own file format.
 3. **Skills:** superpowers, ui-ux-pro-max, Modern Web Guidance, context-mode
    (and 100x in pack v2), installed per agent.
 
@@ -45,13 +45,16 @@ Zed uses the first rules file it finds, and `AGENTS.md` comes before
 `CLAUDE.md` in its list, so keep stray `.cursorrules` or `.rules` files out of
 the repo.
 
-## 2. Playwright MCP: one config per agent
+## 2. MCP servers: one config per agent
 
-All of them run the same pinned server: `npx -y @playwright/mcp@0.0.88 --isolated --viewport-size=1366x768 --output-dir=.playwright-mcp`.
+All of them run the same two pinned servers:
+
+- `npx -y @playwright/mcp@0.0.88 --isolated --viewport-size=1366x768 --output-dir=.playwright-mcp`
+- `npx -y @upstash/context7-mcp@4.9.20`, which works without an account. [What it sends and how to leave it out](v3-full/INSTALL.md#context7)
 
 | Agent | File in the template | Notes |
 |---|---|---|
-| Claude Code | `.mcp.json` | Approve the `playwright` server the first time you open `claude` in the folder |
+| Claude Code | `.mcp.json` | Approve the `playwright` and `context7` servers the first time you open `claude` in the folder |
 | GitHub Copilot (CLI and VS Code) | `.mcp.json` (same file, `mcpServers` format) | Copilot CLI only loads it once the folder is trusted |
 | Cursor | `.cursor/mcp.json` | |
 | Gemini CLI | `.gemini/settings.json` | Same file also points Gemini at `AGENTS.md` |

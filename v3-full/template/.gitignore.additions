@@ -9,6 +9,7 @@ gl-*.xml
 trivy-results.json
 node_modules/
 dist/
+lighthouse.report.*
 zap-*.html
 zap-*.json
 nuclei*.jsonl

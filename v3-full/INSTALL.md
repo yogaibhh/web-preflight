@@ -6,8 +6,8 @@ DevOps agrees**.
 
 | Layer | Contents | Where it goes | Guide |
 |---|---|---|---|
-| 1. Agent | superpowers, ui-ux-pro-max, DESIGN.md, Modern Web Guidance, Playwright MCP, context-mode | laptop + repo | section A |
-| 2. Security CI | gitleaks, semgrep, trivy, promptfoo, legacy-scan | repo (`.github/workflows/pipeline.yml` or `ci/security.gitlab-ci.yml`) | section B |
+| 1. Agent | superpowers, ui-ux-pro-max, DESIGN.md, Modern Web Guidance, Context7, Playwright MCP, context-mode | laptop + repo | section A |
+| 2. Security CI | gitleaks, semgrep, trivy, zizmor (GitHub only), knip, Lighthouse, promptfoo, legacy-scan | repo (`.github/workflows/pipeline.yml` or `ci/security.gitlab-ci.yml`) | section B |
 | 3. Maintenance | Renovate | `renovate.json` in the repo + a separate GitLab project, or the Renovate app on GitHub | `renovate-runner/README.md` |
 | 4. Staging tests (GitLab only) | ZAP, nuclei, garak | repo (`ci/staging-tests.gitlab-ci.yml`) | `GUIDE.md` 5.1 |
 | 5. Deploy | Dockerfile, nginx, Coolify/Dokploy | repo + Coolify/Dokploy panel | GitLab: `GUIDE.md` 1.4, 5. GitHub: [Deploy from GitHub](#deploy-from-github) |
@@ -53,8 +53,16 @@ sets of advice.
 
 Playwright MCP is configured for every agent (`.mcp.json` for Claude Code and
 Copilot, `.cursor/mcp.json`, `.gemini/settings.json`, `.codex/config.toml`,
-`opencode.json`). Approve or trust it the first time your agent opens the
-folder. context-mode is optional (Claude Code commands shown):
+`opencode.json`), and so is Context7. Approve or trust them the first time your
+agent opens the folder.
+
+<a id="context7"></a>**Context7** answers questions about libraries with their current docs.
+The agent's question goes to context7.com, and `AGENTS.md` tells it to keep code, data,
+and secrets out of the question. If your company does not allow that, delete the
+`context7` entry from your agent's config file. It works without an account, and a free
+key from context7.com raises the limit.
+
+context-mode is optional (Claude Code commands shown):
 
 ```powershell
 claude plugin marketplace add mksglu/context-mode
@@ -117,6 +125,8 @@ Files you may need to adjust:
 |---|---|
 | `nginx/security-headers.conf` | `connect-src` in the CSP if the app calls more domains than `API_URL` |
 | `Dockerfile` | `npm run build` and the `dist` folder if it is not Vite |
+| `knip.json` | add a file to `ignore` if knip calls it unused and it is not |
+| `LIGHTHOUSE_MIN` in the pipeline | the lowest Lighthouse scores without a warning |
 | `promptfooconfig.yaml` | fill in real test cases if there is an AI feature. Without an LLM API key in CI/CD Variables the job does not run |
 | `security/garak-rest.json` | address and format of the AI chat endpoint |
 | `renovate.json` | schedule and `timezone` (defaults: weekday nights and weekends, Asia/Jakarta) |
@@ -132,8 +142,9 @@ builds the Docker image, starts it the way production does, and checks what it
 serves. Until you follow [Deploy from GitHub](#deploy-from-github), it does not
 deploy and does not publish the image.
 
-Findings from semgrep, trivy, legacy-scan, and promptfoo show up as warnings on
-the run. To stop a merge on the rest, add a rule once: Settings > Rules >
+Findings from semgrep, trivy, zizmor, knip, Lighthouse, legacy-scan, and promptfoo
+show up as warnings on the run. Lighthouse opens the home page of the built image, so
+pages behind a login are not checked. To stop a merge on the rest, add a rule once: Settings > Rules >
 Rulesets > New branch ruleset, target the default branch, turn on "Require a pull
 request before merging" and "Require status checks to pass", and add `app`,
 `secrets`, and `image`. The names appear in the list after the first run.

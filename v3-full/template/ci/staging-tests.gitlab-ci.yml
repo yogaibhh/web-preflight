@@ -4,6 +4,7 @@
 # production, at someone else's server, or at a company server without
 # written permission from its owner/DevOps.
 #
+#   staging-test:lighthouse    no attack: speed, accessibility, and good practice
 #   staging-test:zap-baseline  passive, safe, fast (a few minutes)
 #   staging-test:zap-full      ACTIVE: sends real attacks, can change data.
 #                              Only against staging with fake data.
@@ -32,6 +33,22 @@ variables:
         echo "STAGING_URL equals PRODUCTION_URL. Attack tests stopped." >&2
         exit 1
       fi
+
+staging-test:lighthouse:
+  extends: .staging-tests
+  image: node:22.24.0-bookworm-slim
+  variables:
+    CHROME_PATH: /usr/bin/chromium
+    # Lowest scores without a warning.
+    LIGHTHOUSE_MIN: "performance=50 accessibility=100 best-practices=90"
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends chromium > /dev/null
+    - npx --yes lighthouse@13.9.1 "$STAGING_URL" --quiet --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" --only-categories=performance,accessibility,best-practices --output=json --output=html --output-path=lighthouse
+    - node ci/scripts/lighthouse-report.mjs lighthouse.report.json
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [lighthouse.report.html, lighthouse.report.json]
 
 staging-test:zap-baseline:
   extends: .staging-tests

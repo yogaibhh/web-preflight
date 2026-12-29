@@ -1,6 +1,6 @@
 # =====================================================================
 # Layer 2: security guards on every push (gitleaks, semgrep, trivy,
-# promptfoo, and Modern Web Guidance legacy-scan)
+# promptfoo, knip, and Modern Web Guidance legacy-scan)
 #
 # Usage: add this to your project's .gitlab-ci.yml
 #
@@ -25,6 +25,7 @@
 #   - semgrep and trivy only WARN (orange job) at first, so the team has
 #     time to clean up old findings. Once clean, change
 #     `allow_failure: true` to `false` so they block too.
+#   - knip always WARNS. It lists files and packages that nothing uses.
 #   - legacy-scan always WARNS. It suggests web code modernizations,
 #     not security holes, so it never blocks.
 #
@@ -204,6 +205,27 @@ security:prompt:
       exists: [promptfooconfig.yaml]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && ($ANTHROPIC_API_KEY || $OPENAI_API_KEY)
       exists: [promptfooconfig.yaml]
+
+# Files, exports, and packages that nothing uses (knip). Agents leave these behind.
+# Advice only. If knip is wrong about a file, add it to "ignore" in knip.json.
+security:unused:
+  stage: test
+  image: node:22.24.0-bookworm-slim
+  script:
+    - npm ci --no-audit --no-fund
+    - npx --yes knip@6.59.0 --no-progress --no-config-hints --reporter codeclimate > gl-code-quality-unused.json || true
+    - npx --yes knip@6.59.0 --no-progress --no-config-hints
+  artifacts:
+    when: always
+    expire_in: 30 days
+    reports:
+      codequality: gl-code-quality-unused.json
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      exists: [package-lock.json]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      exists: [package-lock.json]
 
 # ---------------------------------------------------------------------
 # Legacy web patterns (Modern Web Guidance legacy-scan). WARNS only.

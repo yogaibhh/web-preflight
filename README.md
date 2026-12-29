@@ -105,7 +105,9 @@ What happens when a check finds something:
 | Lint, tests, or build fail | **Stops** the merge, the image, and the staging deploy |
 | The image does not start or serves the wrong headers (GitHub only) | **Stops** the merge and the staging deploy |
 | Risky code (semgrep), vulnerable libraries (trivy) | Warns, until you switch it to block |
-| Weak AI prompts (promptfoo), old web patterns (legacy-scan) | Warns |
+| A GitHub workflow that others can abuse (zizmor) | Warns |
+| A page that is slow, hard to read, or hard to use with a screen reader (Lighthouse) | Warns |
+| Files and packages that nothing uses (knip), old web patterns (legacy-scan), weak AI prompts (promptfoo) | Warns |
 
 To stop a merge, the repo needs one setting: [a branch rule on GitHub](v3-full/INSTALL.md#github-actions) or ["Pipelines must succeed" on GitLab](v3-full/GUIDE.md#12-protect-branches-and-tags-in-gitlab).
 
@@ -115,8 +117,8 @@ Take only the layers you need. The attack tests need a staging app, which layer 
 
 | | Layer | Built with | Set up |
 |:-:|---|---|---|
-| 1 | **Agent rules** and browser checks | [superpowers](https://github.com/obra/superpowers), [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance), [Playwright MCP](https://github.com/microsoft/playwright-mcp) | [Install](v3-full/INSTALL.md#a-layer-1-the-agent-on-your-laptop) |
-| 2 | **Checks** on every push | [gitleaks](https://github.com/gitleaks/gitleaks), [semgrep](https://github.com/semgrep/semgrep), [trivy](https://github.com/aquasecurity/trivy), [promptfoo](https://github.com/promptfoo/promptfoo) | [Install](v3-full/INSTALL.md#b-copy-the-template-into-the-repo) |
+| 1 | **Agent rules** and browser checks | [superpowers](https://github.com/obra/superpowers), [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance), [Context7](https://github.com/upstash/context7), [Playwright MCP](https://github.com/microsoft/playwright-mcp) | [Install](v3-full/INSTALL.md#a-layer-1-the-agent-on-your-laptop) |
+| 2 | **Checks** on every push | [gitleaks](https://github.com/gitleaks/gitleaks), [semgrep](https://github.com/semgrep/semgrep), [trivy](https://github.com/aquasecurity/trivy), [zizmor](https://github.com/zizmorcore/zizmor), [Lighthouse](https://github.com/GoogleChrome/lighthouse), [knip](https://github.com/webpro-nl/knip), [promptfoo](https://github.com/promptfoo/promptfoo) | [Install](v3-full/INSTALL.md#b-copy-the-template-into-the-repo) |
 | 3 | **Updates** as merge requests | [Renovate](https://github.com/renovatebot/renovate) | [Runner](v3-full/renovate-runner/README.md) |
 | 4 | **Attack tests** on staging | [ZAP](https://github.com/zaproxy/zaproxy), [nuclei](https://github.com/projectdiscovery/nuclei), [garak](https://github.com/NVIDIA/garak) | [Guide](v3-full/GUIDE.md#51-pre-release-checks) |
 | 5 | **Deploy** and rollback | Docker, [Coolify](https://github.com/coollabsio/coolify) or [Dokploy](https://github.com/Dokploy/dokploy) | [GitHub](v3-full/INSTALL.md#deploy-from-github), [GitLab](v3-full/GUIDE.md#14-coolify-or-dokploy-personal-projects) |
@@ -141,7 +143,7 @@ Every push to this repo tests the installers and the update on Linux and Windows
 
 | Tested | Not tested yet |
 |---|---|
-| Planted secrets, risky code, and vulnerable libraries are caught | A real GitLab Runner and its merge request widgets |
+| Planted secrets, risky code, vulnerable libraries, unsafe workflows, and unused files are caught | A real GitLab Runner and its merge request widgets |
 | GitHub Actions, up to a running Docker image | promptfoo with a real API key |
 | Installing on Linux and Windows, and updating from every earlier version | Coolify and Dokploy servers, only fake ones so far |
 | Agent configs load in Claude Code, Codex, Copilot, Gemini CLI, OpenCode | Cursor, and agents doing a full task by these rules |

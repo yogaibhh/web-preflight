@@ -12,6 +12,11 @@
         "--output-dir=.playwright-mcp"
       ],
       "enabled": true
+    },
+    "context7": {
+      "type": "local",
+      "command": ["npx", "-y", "@upstash/context7-mcp@4.9.20"],
+      "enabled": true
     }
   }
 }

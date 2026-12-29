@@ -58,11 +58,11 @@ wait
 
 works plain; works gl-ai; works gh-https; works gh-ssh; works gh-forced; works v1; works v2; works own; works from-crlf; works from-crlf-gh
 refuses bad-agent; refuses bad-ci; refuses v1-github
-there plain AGENTS.md DESIGN.md .gitlab-ci.yml ci/scripts/deploy.sh security/zap-rules.tsv CLAUDE.md .cursor/mcp.json nginx/default.conf
+there plain AGENTS.md DESIGN.md knip.json .gitlab-ci.yml ci/scripts/lighthouse-report.mjs ci/scripts/deploy.sh security/zap-rules.tsv CLAUDE.md .cursor/mcp.json nginx/default.conf
 absent plain .github Dockerfile.api public .env.example promptfooconfig.yaml prompts security/garak-rest.json .gitignore.additions .gitattributes.additions
 there gl-ai Dockerfile.api public/config.js .env.example promptfooconfig.yaml prompts/assistant.txt security/garak-rest.json .codex/config.toml .cursor/mcp.json
 absent gl-ai .github CLAUDE.md .gemini opencode.json
-there gh-https .github/workflows/pipeline.yml .github/workflows/production.yml .github/scripts/smoke-test.sh .github/scripts/deploy.sh .github/scripts/health-check.sh .github/pull_request_template.md CLAUDE.md
+there gh-https knip.json .github/scripts/lighthouse-report.mjs .github/workflows/pipeline.yml .github/workflows/production.yml .github/scripts/smoke-test.sh .github/scripts/deploy.sh .github/scripts/health-check.sh .github/pull_request_template.md CLAUDE.md
 absent gh-https .gitlab-ci.yml .gitlab ci security public promptfooconfig.yaml .cursor
 there gh-ssh .github/workflows/pipeline.yml public/config.js promptfooconfig.yaml
 absent gh-ssh ci security

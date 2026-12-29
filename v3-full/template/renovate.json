@@ -121,13 +121,13 @@
     },
     {
       "customType": "regex",
-      "description": "promptfoo, modern-web-guidance, and garak versions written in CI files",
+      "description": "promptfoo, modern-web-guidance, knip, lighthouse, and garak versions written in CI files",
       "managerFilePatterns": [
         "/^ci/.+\\.gitlab-ci\\.yml$/",
         "/^\\.github/workflows/.+\\.ya?ml$/"
       ],
       "matchStrings": [
-        "npx --yes (?<depName>promptfoo|modern-web-guidance)@(?<currentValue>[0-9.]+)",
+        "npx --yes (?<depName>promptfoo|modern-web-guidance|knip|lighthouse)@(?<currentValue>[0-9.]+)",
         "GARAK_VERSION: \"(?<currentValue>[0-9.]+)\""
       ],
       "datasourceTemplate": "{{#if depName}}npm{{else}}pypi{{/if}}",

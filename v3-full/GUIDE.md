@@ -38,7 +38,7 @@ flowchart TB
     A["Branch feat/..."] --> B["Coding agent: plan, design,<br/>Modern Web Guidance,<br/>test, code, check phone + desktop"]
   end
   subgraph L2["2 · Guard on every push, CI"]
-    C["build + test"] --> D["gitleaks blocks<br/>semgrep, trivy, promptfoo,<br/>legacy-scan (advice)"]
+    C["build + test"] --> D["gitleaks blocks<br/>semgrep, trivy, promptfoo,<br/>knip, legacy-scan (advice)"]
   end
   subgraph L3["3 · Maintenance"]
     R["Renovate: library update MRs"]
@@ -227,6 +227,7 @@ automatically. The MR pipeline runs:
 | `security:secrets` (gitleaks) | Red, the MR cannot be merged |
 | `security:code` (semgrep, new findings only) | Orange, read it first |
 | `security:dependencies` (trivy) | Orange, read it first |
+| `security:unused` (knip, files and packages nothing uses) | Orange, advice only |
 | `security:prompt` (promptfoo, if there is an AI feature) | Orange, read it first. Runs on `main`, in MRs only with a key that is not Protected (section 1.5) |
 | `security:modern-web` (legacy-scan, old HTML/CSS/JS patterns) | Orange, advice only. Findings show in the MR Code Quality widget |
 
@@ -308,6 +309,7 @@ Renovate token. Write down the date.
 | Staging runs the commit you want to release | open `STAGING_URL/version.txt` |
 | Staging uses the staging API, not the production one | open `STAGING_URL/config.js` |
 | Main flow tried by hand on staging, on phone and desktop | browser |
+| `staging-test:lighthouse` run, scores above the minimum | manual job in the `main` pipeline. On GitHub it runs by itself, in the `image` job |
 | `staging-test:zap-baseline` run, no FAIL | manual job in the `main` pipeline |
 | `staging-test:nuclei` run, no high/critical findings | manual job |
 | If there is an AI feature: `staging-test:garak` and `security:prompt` read | manual job / `main` pipeline |

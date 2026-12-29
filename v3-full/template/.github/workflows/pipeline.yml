@@ -4,10 +4,13 @@
 #   secrets        gitleaks                              BLOCKS
 #   code           semgrep                               warns
 #   dependencies   trivy on libraries and config         warns
+#   workflows      zizmor, unsafe GitHub workflows       warns
+#   unused         knip, files and packages to delete    warns
 #   modern-web     old HTML, CSS, and JS patterns        warns
 #   prompt         promptfoo, only for an AI feature     warns
 #   image          build the image, start it, check it   BLOCKS
 #                  trivy on the image                    warns
+#                  Lighthouse on the running app         warns
 #   staging        push that image, deploy it, wait      only with DEPLOY_TARGET
 #                  until the new version is live
 #
@@ -39,10 +42,14 @@ env:
   GITLEAKS_IMAGE: "zricethezav/gitleaks:v8.30.1"
   SEMGREP_IMAGE: "semgrep/semgrep:1.190.0"
   TRIVY_IMAGE: "aquasec/trivy:0.77.0"
+  ZIZMOR_IMAGE: "ghcr.io/zizmorcore/zizmor:1.33.1"
   # Fetched from semgrep.dev when the job runs. No login or token needed.
   SEMGREP_RULES: "p/javascript p/typescript p/react p/python"
   # Add MEDIUM once you are clean.
   TRIVY_SEVERITY: "HIGH,CRITICAL"
+  # Lowest Lighthouse scores without a warning. Performance is low on purpose: it
+  # changes from run to run on a shared machine.
+  LIGHTHOUSE_MIN: "performance=50 accessibility=100 best-practices=90"
   # Folder checked by the modern-web job.
   LEGACY_SCAN_PATH: "src"
   # Empty on a push. On a pull request, only its own commits are checked.
@@ -125,6 +132,44 @@ jobs:
           [ "$code" -eq 0 ] || [ "$code" -eq 10 ] || exit "$code"
           bash .github/scripts/report.sh "trivy (libraries and config)" "$code" trivy.txt
 
+  workflows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: zizmor
+        run: |
+          code=0
+          docker run --quiet --rm -v "$PWD:/src:ro" -w /src "$ZIZMOR_IMAGE" --offline --no-progress --color never . \
+            > zizmor.txt 2>&1 || code=$?
+          cat zizmor.txt
+          # 0 is clean, 11 to 14 is findings, anything else means zizmor broke.
+          [ "$code" -eq 0 ] || { [ "$code" -ge 11 ] && [ "$code" -le 14 ]; } || exit "$code"
+          bash .github/scripts/report.sh "zizmor (GitHub workflows)" "$code" zizmor.txt
+
+  unused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: knip
+        run: |
+          code=0
+          npx --yes knip@6.59.0 --no-progress --no-config-hints > knip.txt 2>&1 || code=$?
+          cat knip.txt
+          # 0 is clean, 1 is findings, anything else means knip broke.
+          [ "$code" -le 1 ] || exit "$code"
+          bash .github/scripts/report.sh "knip (unused code)" "$code" knip.txt
+
   modern-web:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -189,6 +234,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
       - name: Build the image
         run: docker build --pull --build-arg GIT_SHA="$GITHUB_SHA" -t "$IMAGE" .
       - name: Start the image and check it
@@ -202,6 +250,21 @@ jobs:
           cat trivy.txt
           [ "$code" -eq 0 ] || [ "$code" -eq 10 ] || exit "$code"
           bash .github/scripts/report.sh "trivy (image)" "$code" trivy.txt
+      - name: Lighthouse on the running app
+        # Advice, so a browser that does not start never holds up a deploy.
+        continue-on-error: true
+        run: |
+          docker run -d --name page -e API_URL="" -p 127.0.0.1:8083:8080 "$IMAGE" > /dev/null
+          trap 'docker rm -f page > /dev/null' EXIT
+          curl -sf -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8083/healthz
+          npx --yes lighthouse@13.9.1 http://127.0.0.1:8083/ --quiet --chrome-flags="--headless=new" \
+            --only-categories=performance,accessibility,best-practices --output=json --output-path=lighthouse.json
+          code=0
+          node .github/scripts/lighthouse-report.mjs lighthouse.json > lighthouse.txt || code=$?
+          cat lighthouse.txt
+          # 0 is good, 10 is below a minimum, anything else means Lighthouse broke.
+          [ "$code" -eq 0 ] || [ "$code" -eq 10 ] || exit "$code"
+          bash .github/scripts/report.sh Lighthouse "$code" lighthouse.txt
       # The staging job publishes this exact image, so what was checked is what runs.
       - name: Save the image
         if: vars.DEPLOY_TARGET != '' && github.event_name == 'push'

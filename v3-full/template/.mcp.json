@@ -11,6 +11,12 @@
         "--output-dir=.playwright-mcp"
       ],
       "tools": ["*"]
+    },
+    "context7": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.9.20"],
+      "tools": ["*"]
     }
   }
 }

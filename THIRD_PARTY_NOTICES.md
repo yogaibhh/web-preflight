@@ -81,11 +81,15 @@ you install the tools:
 | GoogleChrome/modern-web-guidance | Apache-2.0 | |
 | DeadInternetStudios/100x-engineer-skill | MIT | v2 |
 | microsoft/playwright-mcp | Apache-2.0 | |
+| upstash/context7 (MCP server) | MIT | the service behind it is not open source |
 | mksglu/context-mode | Elastic License 2.0 | not pure open source, optional |
 | gitleaks | MIT | |
 | semgrep (engine) | LGPL-2.1 | semgrep.dev rulesets have their own license |
 | trivy | Apache-2.0 | |
 | promptfoo | MIT | |
+| zizmor | MIT | |
+| knip | ISC | |
+| Lighthouse | Apache-2.0 | |
 | Renovate | AGPL-3.0 | used as a tool, not copied |
 | ZAP | Apache-2.0 | |
 | nuclei | MIT | |

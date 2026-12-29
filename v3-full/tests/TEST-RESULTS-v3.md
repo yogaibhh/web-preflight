@@ -261,3 +261,20 @@ own rules stayed. It wrote its own GitHub pipeline before the pack had one, so t
 files were left alone and reported.
 
 Not tested: macOS.
+
+## Four more tools (29 Dec 2026)
+
+Tried on Windows 11 with the sample Vite app that has the whole pack installed:
+
+| Tool | Tried | Result |
+|---|---|---|
+| Context7 MCP 4.9.20 | Started the server without an account, looked up Vite, asked about its proxy option | Both tools answered with the current Vite docs |
+| zizmor 1.33.1, offline | The pack's own two workflows, then a workflow that runs an issue title as code | No findings, then `template-injection` |
+| knip 6.59.0 | The new app, then the same app with a file that nothing uses | No findings, then `src/old.ts` |
+| knip 6.59.0 | A copy of Cek Dulu updated with `update.mjs` | It called a script of the pack unused. Fixed in `knip.json`, now no findings |
+| Lighthouse 13.9.1 | Vite's start page, in Edge | Accessibility 91: too little contrast and no main landmark. Performance and best practices 100 |
+
+`tests/test-pipeline.sh` repeats the last three with planted faults on Linux with Docker,
+and runs the script of the GitLab Lighthouse job against the built image.
+
+Not tested: the two new GitLab jobs on a real Runner, and Context7 inside each coding agent.

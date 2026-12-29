@@ -16,7 +16,7 @@ annotate() { head -c 3500 | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A"
 
 if [ "$code" -eq 0 ]; then
   # Show how much was checked, so an empty scan does not pass for a clean one.
-  checked=$(grep -iE 'commits scanned|rules on [0-9]+ files|number of language-specific files|detected config files|detected os|findings from [0-9]+' "$file" || echo "The tool did not say how much it checked.")
+  checked=$(grep -iE 'commits scanned|rules on [0-9]+ files|number of language-specific files|detected config files|detected os|findings from [0-9]+|no findings to report|audit: zizmor.*completed|^(performance|accessibility|best-practices) ' "$file" || echo "The tool did not say how much it checked.")
   echo "::notice title=$name::No findings%0A$(annotate <<< "$checked")"
 else
   # Log lines start with a time stamp. Leave them out if there is anything else.

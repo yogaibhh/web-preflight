@@ -25,13 +25,13 @@ v3-full/
 ├─ template/                copied into the app repo root
 │  ├─ AGENTS.md             layer 1: rules for every coding agent
 │  ├─ CLAUDE.md, .claude/   Claude Code (imports AGENTS.md)
-│  ├─ .mcp.json, .cursor/, .gemini/, .codex/, opencode.json   Playwright MCP per agent
+│  ├─ .mcp.json, .cursor/, .gemini/, .codex/, opencode.json   Playwright MCP and Context7 per agent
 │  ├─ DESIGN.md, .mwgrc     neutral design starter, Modern Web Guidance settings
 │  ├─ .github/              layers 2 and 5 on GitHub Actions, pull request checklist
 │  ├─ .gitlab-ci.yml        full pipeline on GitLab (6 stages)
-│  ├─ ci/security.gitlab-ci.yml       layer 2: gitleaks, semgrep, trivy, promptfoo, legacy-scan
+│  ├─ ci/security.gitlab-ci.yml       layer 2: gitleaks, semgrep, trivy, knip, promptfoo, legacy-scan
 │  ├─ ci/app.gitlab-ci.yml            build, test, build the image once, scan it, promote on tag
-│  ├─ ci/staging-tests.gitlab-ci.yml  layer 4: ZAP, nuclei, garak (manual, staging only)
+│  ├─ ci/staging-tests.gitlab-ci.yml  layer 4: ZAP, nuclei, garak, and Lighthouse (manual, staging only)
 │  ├─ ci/deploy.gitlab-ci.yml         layer 5: automatic staging, manual production via tag
 │  ├─ ci/scripts/deploy.sh            calls the Coolify/Dokploy API
 │  ├─ ci/scripts/health-check.sh      waits until the new version is really live
@@ -44,7 +44,7 @@ v3-full/
 │  ├─ promptfooconfig.yaml, prompts/  example AI feature tests (-Ai)
 │  ├─ security/                       ZAP rules, garak config
 │  ├─ .gitlab/merge_request_templates/  MR checklist
-│  └─ .gitleaks.toml, .semgrepignore, .trivyignore, .env.example, .gitignore.additions, .gitattributes.additions
+│  └─ knip.json, .gitleaks.toml, .semgrepignore, .trivyignore, .env.example, .gitignore.additions, .gitattributes.additions
 ├─ renovate-runner/         layer 3: separate GitLab project that runs Renovate
 ├─ server/                  layer 6, compose files for the server
 │  ├─ crowdsec/             detect + block attackers (+ firewall bouncer guide)
@@ -57,8 +57,8 @@ v3-full/
 
 | # | Layer | Tools | Automatic? | Company repos |
 |---|---|---|---|---|
-| 1 | Agent writes code (any agent, see [AGENT-SUPPORT.md](../AGENT-SUPPORT.md)) | superpowers, ui-ux-pro-max + DESIGN.md, Modern Web Guidance, Playwright MCP, context-mode | every session | fine |
-| 2 | Guard on every push | gitleaks (blocks), semgrep, trivy, promptfoo, legacy-scan (advice) | every MR and push | fine |
+| 1 | Agent writes code (any agent, see [AGENT-SUPPORT.md](../AGENT-SUPPORT.md)) | superpowers, ui-ux-pro-max + DESIGN.md, Modern Web Guidance, Context7, Playwright MCP, context-mode | every session | fine |
+| 2 | Guard on every push | gitleaks (blocks), semgrep, trivy, zizmor, knip, Lighthouse, promptfoo, legacy-scan (advice) | every MR and push | fine |
 | 3 | Maintenance | Renovate | scheduled | DevOps approval |
 | 4 | Staging tests | ZAP baseline/full, nuclei, garak | manual | DevOps approval |
 | 5 | Deploy | image built once + tag promotion, Coolify/Dokploy | staging automatic, production manual | use the DevOps pipeline |
